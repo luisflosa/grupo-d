@@ -3,7 +3,7 @@ const MAXBEDS=8;
 const waveTotal=level=>10+2*Math.floor(level/5);
 const teamLevel=()=>1+Math.min(35,Math.floor((profile.stats.waves||0)/10));
 const startingBonus=()=>5*(teamLevel()-1);
-const restPay=wave=>68+Math.min(wave*6,50)+(!S.infinite&&wave%5===0?150:0);
+const restPay=wave=>68+Math.min(wave*6,50)+(!S.infinite?18+(wave%5===0?150:0):0);
 // A previous save records campaign stars and the number of the current wave.
 // Only credit waves known to have been cleared. Keep any running wave intact.
 function restoreProgress(session){
@@ -12,6 +12,7 @@ function restoreProgress(session){
   if(session)profile.stats.waves+=Math.max(0,session.w-(session.phase==='wave'?1:0));
  }
  if(session&&!session.infinite)session.total=waveTotal(session.level);
+ if(session)restoreRelief(session);
  if(session){initChat(session);initHaunt(session)}
 }
 function initChat(s){
@@ -99,14 +100,14 @@ function pathInfo(path) {
  return {r,len};
 }
 const trails=maps.map(m=>m.paths.map(pathInfo));
-function updateXY(p){
+function updateXY(p,reverse=false){
  const tr=trails[S.map][p.route];
  let seg=tr.r.find(k=>k.end>=p.d)||tr.r[tr.r.length-1], frac=p.d-seg.end+seg.d;
- p.x=seg.x+seg.dx*frac;p.y=seg.y+seg.dy*frac;p.dir=seg.dx||p.dir||1;p.left=tr.len-p.d;
+ p.x=seg.x+seg.dx*frac;p.y=seg.y+seg.dy*frac;p.dir=(seg.dx||(p.heading??(p.dir||1)))*(reverse?-1:1);p.heading=seg.dx||p.heading||p.dir;p.left=tr.len-p.d;
 }
 function fresh(level,infinite=false) {
  const map=infinite?2:level%5;
- S={level,infinite,map,w:0,total:infinite?0:waveTotal(level),cash:265+Math.floor(level/5)*20+(infinite?0:startingBonus()),beds:MAXBEDS,
+ S={level,infinite,map,w:0,total:infinite?0:waveTotal(level),cash:265+Math.floor(level/5)*20+(infinite?0:startingBonus()+40),beds:MAXBEDS,
   seed:(level*1357+1031),t:0,phase:'prep',count:0,queue:[],enemies:[],towers:[],links:[],resolved:0,lost:0,timer:0,
   boost:0,freeze:0,used:[false,false,false],event:-1,evTime:0,score:0,boss:false};
  initChat(S);initHaunt(S);
@@ -225,7 +226,7 @@ function launch(){
    const type=boss?3:((w>1||l>0)&&j%Math.max(4,7-Math.floor(l/8))===3)?2:(theme&&S.crowd===0?j%3===1:j%5===1)?1:0;
    const scale=finale?.kind==='final'||S.infinite||l%5===4?5.4:Math.min(4.9,2.6+l*.095+(finale?.kind==='traslado'?.3:0));
    const base=type===3?scale:type===2?1.65:type===1?.76:1;
-   const hp=Math.floor(health*base*(theme?.78:1)*(.94+rng()*.12)*(S.event===4?.36:1)*(S.event===7&&j===0?2:1));
+   const hp=Math.floor(health*base*(theme?.78:1)*(!S.infinite&&l>=5&&l<=9?(boss?.84:.93):1)*(.94+rng()*.12)*(S.event===4?.36:1)*(S.event===7&&j===0?2:1));
    const spd=(69+Math.min(26,S.infinite?w*1.3:campaign*26))*(type===3?finale.speed:type===1?1.34:type===2?.81:1);
    S.queue.push({i:j,kind,type,hp,max:hp,speed:spd,route,d:0,slow:0,mark:0,stun:0,flash:0,dir:1,alt:j%4,shield:(boss&&(l===4||finale.kind==='visita'&&l>=7))||(!boss&&l>=10&&j%8===6),revive:boss&&l===9,
     ...(groups?{crowd:S.crowd,crowdAt:groups[j].at,crowdGroup:groups[j].g}:null),
@@ -233,7 +234,7 @@ function launch(){
  }
  S.count=n;S.interval=window/(n-1);
  eventsOut('launch');
- guardiaLaunch();marianaWave();joseWave();jeffersonWave();eventsOut('session');
+ guardiaLaunch();marianaWave();joseWave();jeffersonWave();raWave();eventsOut('session');
  return true;
 }
 function treat(e,points,source=-1,lv=1,tower=null){
@@ -317,7 +318,7 @@ function ultimate(t){
  if(!t||guardiaAway(t)||t.lv<6||t.reload>0||S.phase!=="wave"||!S.enemies.length)return false;
  const id=t.id;
  t.reload=recharge(t.lv);
- if(id===5){S.beds=Math.min(MAXBEDS,S.beds+4);S.boost=9}
+ if(id===5){S.beds=Math.min(MAXBEDS,S.beds+4);S.boost=9;for(const p of S.enemies)confusePatient(p,3.5,true)}
  const a=[.61,.1,.45,.59,.64,0,.28][id];
  const stop=[0,8,4,1,0,0,5][id];
  S.freeze=Math.max(S.freeze,stop);
@@ -338,6 +339,8 @@ function powerup(i){
  S.used[i]=true;eventsOut('power',i);return true
 }
 function done(won){
+ if(S.phase!=='wave')return;
+ if(!won&&!S.infinite)recordGuardLoss(S.level);
  S.marOffer=0;S.phase=won?'won':'over';
  if(won&&!S.infinite){
   const stars=S.beds===MAXBEDS?3:S.beds>=4?2:1;
@@ -351,7 +354,7 @@ function done(won){
 function step(dt){
  if(!S||S.phase!=='wave')return;
  S.t+=dt;S.timer-=dt;S.waveClock=(S.waveClock||0)+dt;
- ghostStep(dt);guardiaStep(dt);marianaStep(dt);joseStep(dt);jeffersonStep(dt);areaSkillStep(dt);
+ ghostStep(dt);guardiaStep(dt);marianaStep(dt);joseStep(dt);jeffersonStep(dt);raStep(dt);areaSkillStep(dt);
  for(let k of ["boost","freeze","evTime"])S[k]=Math.max(0,S[k]-dt);
  if(S.queue.length&&(Number.isFinite(S.queue[0].crowdAt)?S.waveClock>=S.queue[0].crowdAt:S.timer<=0)){
    const e=S.queue.shift();updateXY(e);S.enemies.push(e);
@@ -380,8 +383,14 @@ function step(dt){
    for(const k of ["slow","mark","stun","flash"])p[k]=Math.max(0,p[k]-dt);
    p.wardHurry=Math.max(0,(p.wardHurry||0)-dt);
    const variantSpeed=wardBossMove(p,dt)*(p.wardHurry>0?1.19:1);
-   if(p.stun<=0&&S.freeze<=0)p.d+=dt*p.speed*variantSpeed*(p.slow>0?.53:1)*(S.event===6&&S.evTime?1.3:1);
-   updateXY(p);
+   const reverse=p.confused>0;
+   p.confused=Math.max(0,(p.confused||0)-dt);
+   p.confuseLock=Math.max(0,(p.confuseLock||0)-dt);
+   if(p.stun<=0&&S.freeze<=0){
+    const speed=p.speed*variantSpeed;
+    p.d=reverse?Math.max(0,p.d-dt*speed*.68):p.d+dt*speed*(p.slow>0?.53:1)*(S.event===6&&S.evTime?1.3:1);
+   }
+   updateXY(p,reverse);
    if(p.type===3&&S.level===14){p.kind=Math.floor(p.d/146)%7;p.shield=p.mark<=0&&p.d%146<62}
    if(p.left<=0){
     for(const doc of S.towers)doc.react=Math.max(doc.react||0,1.05);
@@ -394,7 +403,7 @@ function step(dt){
    if(S.event===4)bump('triple');
    bump('waves');
    if(S.w===S.total&&!S.infinite){done(true);return}
-   S.marOffer=0;S.haunt=null;S.areaSkills=[];S.phase="prep";S.cash+=restPay(S.w);S.evTime=0;S.boost=0;S.freeze=0;
+   S.marOffer=0;S.haunt=null;S.areaSkills=[];S.ra=null;S.raPlan=null;S.phase="prep";S.cash+=restPay(S.w);S.evTime=0;S.boost=0;S.freeze=0;
    for(const t of S.towers){t.cd=0;t.blink=0;t.reload=Math.max(0,t.reload-10)}
    if(S.infinite)profile.best=Math.max(profile.best,S.w);
    eventsOut('rest')

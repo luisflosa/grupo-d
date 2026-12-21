@@ -1,14 +1,17 @@
 "use strict";
-// One senior consult per shift, shared between guests; no coins deducted.
+// Free consults are shared between senior guests. Older saves used a boolean.
+const consultLimit=(s=S)=>s.infinite?2:raEligible(s)?3:2;
+const consultCount=(s=S)=>Number.isInteger(s.consultCount)?s.consultCount:s.consultUsed?1:0;
+const consultLeft=(s=S)=>Math.max(0,consultLimit(s)-consultCount(s));
 function consultReady(who){
- if(!S||S.phase!=='wave'||S.consultUsed)return false;
+ if(!S||S.phase!=='wave'||!consultLeft())return false;
  if(who===0)return !S.mariana&&!(S.marOffer>0);
  if(who===1)return !S.jose&&!(S.joseBuff>0)&&S.towers.length>0;
  return false;
 }
 function requestConsult(who){
  if(!consultReady(who))return false;
- S.consultUsed=true;
+ S.consultCount=consultCount()+1;
  if(who===0){
   S.marOffer=marianaRules.offerTime;
   marianaActivate();

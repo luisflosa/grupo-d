@@ -522,6 +522,7 @@ function drawFrame(now,dt=0){
    }else if(!p.wardBoss||!wardBossArt(g,p,w,h,now,calm))livingPatient(g,p,w,h,now,calm);
    g.restore();
    drawCrowdBadge(g,p,now,calm);
+   if(p.confused>0)print(g,'↶',x+18,y-h+12,'#b5fff1',23,'#174f66');
    if(p.slow||p.stun||S.freeze)oval(g,x,y-h*.3,w*.58,h*.56,'#54eaff49','#b8fffd');
    if(p.mark>0)print(g,'✚',x+w*.48,y-h*.62,'#fcfcf1',15,"#2157ac");
    const bar=boss?64:42;
@@ -531,6 +532,7 @@ function drawFrame(now,dt=0){
  guardiaDraw(g,now,calm);
  if(S.jose)drawJose(g,S.jose,now,calm);
  if(S.jefferson)drawJefferson(g,S.jefferson,now,calm);
+ if(S.ra)drawRA(g,S.ra,now,calm);
  if(S.mariana)drawMariana(g,S.mariana,now,calm);
  drawFX(dt,now);
  if(S.haunt&&S.haunt.mode!==2){cinemaNun(g,now,S.haunt,calm);artNun(g,now)}

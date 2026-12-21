@@ -1,16 +1,16 @@
 "use strict";
 // Fictional challenges, with their own look, tactics and end-of-shift announcements.
 const wardBossRoster=[
- ['visita','Visita General'],['z','Z'],['ra','RA'],['pasillo','Pasillo lleno'],['traslado','El referido sin referencia'],
- ['visita','Visita General: pase de tarde'],['ra','RA: expediente de vuelta'],['z','Z: cambio de turno'],['pasillo','No hay campo'],['traslado','Muestra hemolizada'],
- ['z','Z: ronda nocturna'],['visita','Visita General: el último café'],['ra','RA: interconsulta urgente'],['traslado','Código nocturno'],['ra','La interconsulta eterna'],
- ['pasillo','Sin relevo'],['z','Z: madrugada'],['traslado','Traslado desde la UCI'],['visita','Visita General: Emergencias al límite'],['ra','La caída del EDUS'],
- ['visita','Visita General: domingo'],['z','Z: Nochebuena'],['pasillo','Navidad en el San Juan'],['ra','RA: un minuto más'],['final','El traslado de las 6:59']
+ ['visita','Visita General'],['z','Z'],['expediente','El expediente imposible'],['pasillo','Pasillo lleno'],['traslado','El referido sin referencia'],
+ ['visita','Visita General: pase de tarde'],['expediente','El expediente de vuelta'],['z','Z: cambio de turno'],['pasillo','No hay campo'],['traslado','Muestra hemolizada'],
+ ['z','Z: ronda nocturna'],['visita','Visita General: el último café'],['expediente','Interconsulta urgente'],['traslado','Código nocturno'],['expediente','La interconsulta eterna'],
+ ['pasillo','Sin relevo'],['z','Z: madrugada'],['traslado','Traslado desde la UCI'],['visita','Visita General: Emergencias al límite'],['expediente','La caída del EDUS'],
+ ['visita','Visita General: domingo'],['z','Z: Nochebuena'],['pasillo','Navidad en el San Juan'],['expediente','Un minuto más'],['final','El traslado de las 6:59']
 ];
 const wardBossProfiles={
  visita:{line:'«¿Ya pasaron la visita?»',speed:.68,c:'#fbdc88',tip:'Trae expedientes protegidos en guardias avanzadas.'},
  z:{line:'«Solo cinco minutitos más…»',speed:.66,c:'#cdb3ff',tip:'Se adormece y después acelera por ratos.'},
- ra:{line:'«Me falta revisar una cosita».',speed:.66,c:'#8adfff',tip:'Puede volver a cubrirse con su expediente. Medicina Interna le quita la protección.'},
+ expediente:{line:'«Me falta revisar una cosita».',speed:.66,c:'#8adfff',tip:'Puede volver a cubrirse con su expediente. Medicina Interna le quita la protección.'},
  traslado:{line:'«Doctor, le tenemos un trasladito…»',speed:.69,c:'#ffc092',tip:'Avanza despacio, pero aguanta más.'},
  pasillo:{line:'«¿Seguro que quedan camillas?»',speed:.73,c:'#a3fad1',tip:'Al entrar, acelera brevemente a quienes tiene cerca.'},
  final:{line:'«Último trasladito, antes del relevo».',speed:.65,c:'#ffb1b5',tip:'El jefe más resistente de la campaña.'}
@@ -34,7 +34,7 @@ function wardBossMove(p,dt){
   if((p.wardPulse??0)<=0){p.wardPulse=11;for(const e of S.enemies)if(e!==p&&e.type<3&&e.hp>0&&meters(e,p)<125)e.wardHurry=2.25}
   p.wardPulse-=dt;
  }
- if(p.wardBoss==='ra'&&S.level!==14&&S.level>=3&&!p.wardRefilled&&p.hp<=p.max*.51){
+ if(p.wardBoss==='expediente'&&S.level!==14&&S.level>=3&&!p.wardRefilled&&p.hp<=p.max*.51){
   p.wardRefilled=true;if(!(p.mark>0))p.shield=true;
  }
  if(p.wardBoss==='visita'&&!p.wardOpened&&p.hp<p.max*.72){

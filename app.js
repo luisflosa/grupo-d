@@ -381,8 +381,9 @@ function hud(){
  get('crowd-label').hidden=!crowd;
  if(crowd){set('crowd-label',crowd.title);get('crowd-label').style.setProperty('--crowd',crowd.accent)}
  const consult=get('consult');
- set('consult',S.consultUsed?'Interconsulta utilizada':'Pedir interconsulta');
- consult.disabled=!!S.consultUsed||!wave;
+ const left=consultLeft();
+ set('consult',left?'Interconsultas · '+left:'Sin interconsultas');
+ consult.disabled=!left||!wave;
  const offer=wave&&S.marOffer>0;
  const active=!!(S.mariana?.remaining>0);
  get('mariana-notice').hidden=!offer;
@@ -417,7 +418,7 @@ function finish(won){
  let lead=won?'07:00 · Llegó el relevo':S.infinite?'Oleadas superadas · '+(S.w-1):'Se llenó Emergencias';
  show("end",title,`<div class="score"><div class="huge">${won?stars(starCount):icon(S.infinite?'cup':'heart')}</div><h3>${lead}</h3><div>${S.resolved} casos resueltos · ${S.beds} camillas libres</div><div>${S.score.toLocaleString("es-CR")} puntos</div></div>
  ${teamProgress()}
- ${!won?'<p>Probá cubrir las curvas, combinar a Diego con Mario o reservar el café para la oleada más larga.</p>':''}
+ ${!won&&!S.infinite?(raEligible()?`<p><strong>RA llega al reintentar.</strong> Trae refuerzos y presupuesto para ordenar la casa.</p>`:`<p>Intentos sin completar esta guardia: ${guardLosses(S.level)}/5. Con 5 derrotas se suma RA en el siguiente intento.</p>`):''}
  ${won?(S.level===24?btn("new","Jugar modo infinito","gold",-1):btn("new","Siguiente nivel · "+(S.level+2),"gold",S.level+1)):btn("new","Reintentar","gold",S.infinite?-1:S.level)}
  <div class="pair">${won?btn('new','Repetir nivel','',S.level):btn("menu","Menú principal")}${btn("returnCampaign","Campaña")}</div>${btn("chat","Chat del Grupo D")}${won?btn("menu","Menú principal"):''}`,true)
 }
@@ -448,7 +449,7 @@ function doAction(a,v){
  if(!S)return;
  const t=selectedTower();
  switch(a){
- case 'consult':show('consult','Interconsulta de guardia',`<p>Una llamada gratis por guardia. Elegí a un especialista durante una oleada.</p>${[0,1].map(i=>consultReady(i)?btn('consult-call',i===0?'Llamar a Mariana · Reumatología':'Llamar a José Benavides · Neurología','gold',i):'<p class="dim">'+(i===0?'Mariana':'José Benavides')+' no está disponible en este momento.</p>').join('')}${btn('close','Volver')}`);break;
+ case 'consult':show('consult','Interconsulta de guardia',`<p>Te quedan ${consultLeft()} de ${consultLimit()} llamadas gratis. Elegí a un especialista durante una oleada.</p>${[0,1].map(i=>consultReady(i)?btn('consult-call',i===0?'Llamar a Mariana · Reumatología':'Llamar a José Benavides · Neurología','gold',i):'<p class="dim">'+(i===0?'Mariana':'José Benavides')+' no está disponible en este momento.</p>').join('')}${btn('close','Volver')}`);break;
  case 'consult-call':if(requestConsult(v)){closeDialog();save();hud()}break;
  case 'mariana':if(marianaActivate()){save();hud()}break;
  case 'prop':
@@ -542,6 +543,10 @@ eventsOut=(k,v,q,i,lv)=>{
  switch(k){
  case 'session':save();break;
  case 'consult':save();hud();break;
+ case 'ra':
+   banner('RA · '+q,3500);
+   if(v==='bonus'){noise('up');effects('ult',400,236,'#ffde92','+'+i+' monedas',0,0,0,1.4);renderPanel();hud()}
+   save();break;
  case 'jefferson':
    banner('San Jefferson · '+q,3150);
    if(v==='scold'){noise('guardia-intern')}else noise('up');

@@ -99,7 +99,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="grupo-d-release" content="arcade-15">
+<meta name="grupo-d-release" content="arcade-16">
 <meta name="theme-color" content="#081638"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Grupo D">
@@ -669,9 +669,9 @@ const docs=[
   moves:["Omeprazol","Esomeprazol","Gastroscopía"],branches:[["Ligadura de várices","CPRE","Mayor potencia contra casos complejos."],["Preparación con PEG","Colonoscopías para todos","Recorre hasta ocho expedientes."]],
   ult:"Colonoscopías para todos",effect:"Recorre los pasillos completos con un endoscopio gigante.",line:"¿Desde qué hora está en ayunas?",quip:"¿Quién movió la torre de endoscopía?"},
  {name:"Luis Diego Flores Salazar",short:"Diego",job:"Medicina Paliativa",c:"#4df0ef",sprite:5,price:95,range:156,hit:20,delay:.77,
-  desc:"Deja una nube que atiende a varios casos en pulsos, con menor potencia por paciente. Sigue acelerando a otros puestos cercanos.",
-  moves:["Nube de calma","Bruma paliativa","Neblina de alivio"],branches:[["PICC","Port-a-Cath","Conecta puestos cercanos. En nivel 5 potencia a todo el hospital."],["Neblina expansiva","Nube de guardia","Una bruma más amplia alcanza hasta siete casos y los ralentiza."]],
-  ult:"Interconsulta aceptada",effect:"Libera hasta cuatro camillas y acelera a todo el grupo.",line:"¿Y quién habló con la familia?",quip:"Ahora sí, todo el mundo con acceso."},
+  desc:"Su bruma confunde a varios pacientes y los hace retroceder unos segundos. Los jefes solo se ralentizan.",
+  moves:["Nube de calma","Bruma paliativa","Neblina de alivio"],branches:[["PICC","Port-a-Cath","Conecta puestos cercanos. En nivel 5 potencia a todo el hospital."],["Neblina expansiva","Nube de guardia","Una bruma más amplia hace retroceder hasta siete pacientes; los jefes se ralentizan."]],
+  ult:"Interconsulta aceptada",effect:"Libera hasta cuatro camillas, acelera al equipo y hace retroceder a los pacientes normales visibles.",line:"¿Y quién habló con la familia?",quip:"Ahora sí, todo el mundo con acceso."},
  {name:"Silvana López",short:"Silvana",job:"Cardiología",c:"#ff716f",sprite:7,price:110,range:154,hit:17,delay:.74,
   desc:"Los pulsos rebotan. Cada tercer ataque dibuja un sello arcano que estalla y detiene varios casos brevemente.",
   moves:["Electrocardiograma","Troponinas seriadas","Ecocardiograma para todos"],branches:[["Cardioversión","Descarga sincronizada","El pulso salta hasta a cinco casos."],["Marcapasos transitorio","Marcapasos definitivo","Dispara al doble de frecuencia."]],
@@ -806,7 +806,7 @@ const MAXBEDS=8;
 const waveTotal=level=>10+2*Math.floor(level/5);
 const teamLevel=()=>1+Math.min(35,Math.floor((profile.stats.waves||0)/10));
 const startingBonus=()=>5*(teamLevel()-1);
-const restPay=wave=>68+Math.min(wave*6,50)+(!S.infinite&&wave%5===0?150:0);
+const restPay=wave=>68+Math.min(wave*6,50)+(!S.infinite?18+(wave%5===0?150:0):0);
 // A previous save records campaign stars and the number of the current wave.
 // Only credit waves known to have been cleared. Keep any running wave intact.
 function restoreProgress(session){
@@ -815,6 +815,7 @@ function restoreProgress(session){
   if(session)profile.stats.waves+=Math.max(0,session.w-(session.phase==='wave'?1:0));
  }
  if(session&&!session.infinite)session.total=waveTotal(session.level);
+ if(session)restoreRelief(session);
  if(session){initChat(session);initHaunt(session)}
 }
 function initChat(s){
@@ -902,14 +903,14 @@ function pathInfo(path) {
  return {r,len};
 }
 const trails=maps.map(m=>m.paths.map(pathInfo));
-function updateXY(p){
+function updateXY(p,reverse=false){
  const tr=trails[S.map][p.route];
  let seg=tr.r.find(k=>k.end>=p.d)||tr.r[tr.r.length-1], frac=p.d-seg.end+seg.d;
- p.x=seg.x+seg.dx*frac;p.y=seg.y+seg.dy*frac;p.dir=seg.dx||p.dir||1;p.left=tr.len-p.d;
+ p.x=seg.x+seg.dx*frac;p.y=seg.y+seg.dy*frac;p.dir=(seg.dx||(p.heading??(p.dir||1)))*(reverse?-1:1);p.heading=seg.dx||p.heading||p.dir;p.left=tr.len-p.d;
 }
 function fresh(level,infinite=false) {
  const map=infinite?2:level%5;
- S={level,infinite,map,w:0,total:infinite?0:waveTotal(level),cash:265+Math.floor(level/5)*20+(infinite?0:startingBonus()),beds:MAXBEDS,
+ S={level,infinite,map,w:0,total:infinite?0:waveTotal(level),cash:265+Math.floor(level/5)*20+(infinite?0:startingBonus()+40),beds:MAXBEDS,
   seed:(level*1357+1031),t:0,phase:'prep',count:0,queue:[],enemies:[],towers:[],links:[],resolved:0,lost:0,timer:0,
   boost:0,freeze:0,used:[false,false,false],event:-1,evTime:0,score:0,boss:false};
  initChat(S);initHaunt(S);
@@ -1028,7 +1029,7 @@ function launch(){
    const type=boss?3:((w>1||l>0)&&j%Math.max(4,7-Math.floor(l/8))===3)?2:(theme&&S.crowd===0?j%3===1:j%5===1)?1:0;
    const scale=finale?.kind==='final'||S.infinite||l%5===4?5.4:Math.min(4.9,2.6+l*.095+(finale?.kind==='traslado'?.3:0));
    const base=type===3?scale:type===2?1.65:type===1?.76:1;
-   const hp=Math.floor(health*base*(theme?.78:1)*(.94+rng()*.12)*(S.event===4?.36:1)*(S.event===7&&j===0?2:1));
+   const hp=Math.floor(health*base*(theme?.78:1)*(!S.infinite&&l>=5&&l<=9?(boss?.84:.93):1)*(.94+rng()*.12)*(S.event===4?.36:1)*(S.event===7&&j===0?2:1));
    const spd=(69+Math.min(26,S.infinite?w*1.3:campaign*26))*(type===3?finale.speed:type===1?1.34:type===2?.81:1);
    S.queue.push({i:j,kind,type,hp,max:hp,speed:spd,route,d:0,slow:0,mark:0,stun:0,flash:0,dir:1,alt:j%4,shield:(boss&&(l===4||finale.kind==='visita'&&l>=7))||(!boss&&l>=10&&j%8===6),revive:boss&&l===9,
     ...(groups?{crowd:S.crowd,crowdAt:groups[j].at,crowdGroup:groups[j].g}:null),
@@ -1036,7 +1037,7 @@ function launch(){
  }
  S.count=n;S.interval=window/(n-1);
  eventsOut('launch');
- guardiaLaunch();marianaWave();joseWave();jeffersonWave();eventsOut('session');
+ guardiaLaunch();marianaWave();joseWave();jeffersonWave();raWave();eventsOut('session');
  return true;
 }
 function treat(e,points,source=-1,lv=1,tower=null){
@@ -1120,7 +1121,7 @@ function ultimate(t){
  if(!t||guardiaAway(t)||t.lv<6||t.reload>0||S.phase!=="wave"||!S.enemies.length)return false;
  const id=t.id;
  t.reload=recharge(t.lv);
- if(id===5){S.beds=Math.min(MAXBEDS,S.beds+4);S.boost=9}
+ if(id===5){S.beds=Math.min(MAXBEDS,S.beds+4);S.boost=9;for(const p of S.enemies)confusePatient(p,3.5,true)}
  const a=[.61,.1,.45,.59,.64,0,.28][id];
  const stop=[0,8,4,1,0,0,5][id];
  S.freeze=Math.max(S.freeze,stop);
@@ -1141,6 +1142,8 @@ function powerup(i){
  S.used[i]=true;eventsOut('power',i);return true
 }
 function done(won){
+ if(S.phase!=='wave')return;
+ if(!won&&!S.infinite)recordGuardLoss(S.level);
  S.marOffer=0;S.phase=won?'won':'over';
  if(won&&!S.infinite){
   const stars=S.beds===MAXBEDS?3:S.beds>=4?2:1;
@@ -1154,7 +1157,7 @@ function done(won){
 function step(dt){
  if(!S||S.phase!=='wave')return;
  S.t+=dt;S.timer-=dt;S.waveClock=(S.waveClock||0)+dt;
- ghostStep(dt);guardiaStep(dt);marianaStep(dt);joseStep(dt);jeffersonStep(dt);areaSkillStep(dt);
+ ghostStep(dt);guardiaStep(dt);marianaStep(dt);joseStep(dt);jeffersonStep(dt);raStep(dt);areaSkillStep(dt);
  for(let k of ["boost","freeze","evTime"])S[k]=Math.max(0,S[k]-dt);
  if(S.queue.length&&(Number.isFinite(S.queue[0].crowdAt)?S.waveClock>=S.queue[0].crowdAt:S.timer<=0)){
    const e=S.queue.shift();updateXY(e);S.enemies.push(e);
@@ -1183,8 +1186,14 @@ function step(dt){
    for(const k of ["slow","mark","stun","flash"])p[k]=Math.max(0,p[k]-dt);
    p.wardHurry=Math.max(0,(p.wardHurry||0)-dt);
    const variantSpeed=wardBossMove(p,dt)*(p.wardHurry>0?1.19:1);
-   if(p.stun<=0&&S.freeze<=0)p.d+=dt*p.speed*variantSpeed*(p.slow>0?.53:1)*(S.event===6&&S.evTime?1.3:1);
-   updateXY(p);
+   const reverse=p.confused>0;
+   p.confused=Math.max(0,(p.confused||0)-dt);
+   p.confuseLock=Math.max(0,(p.confuseLock||0)-dt);
+   if(p.stun<=0&&S.freeze<=0){
+    const speed=p.speed*variantSpeed;
+    p.d=reverse?Math.max(0,p.d-dt*speed*.68):p.d+dt*speed*(p.slow>0?.53:1)*(S.event===6&&S.evTime?1.3:1);
+   }
+   updateXY(p,reverse);
    if(p.type===3&&S.level===14){p.kind=Math.floor(p.d/146)%7;p.shield=p.mark<=0&&p.d%146<62}
    if(p.left<=0){
     for(const doc of S.towers)doc.react=Math.max(doc.react||0,1.05);
@@ -1197,7 +1206,7 @@ function step(dt){
    if(S.event===4)bump('triple');
    bump('waves');
    if(S.w===S.total&&!S.infinite){done(true);return}
-   S.marOffer=0;S.haunt=null;S.areaSkills=[];S.phase="prep";S.cash+=restPay(S.w);S.evTime=0;S.boost=0;S.freeze=0;
+   S.marOffer=0;S.haunt=null;S.areaSkills=[];S.ra=null;S.raPlan=null;S.phase="prep";S.cash+=restPay(S.w);S.evTime=0;S.boost=0;S.freeze=0;
    for(const t of S.towers){t.cd=0;t.blink=0;t.reload=Math.max(0,t.reload-10)}
    if(S.infinite)profile.best=Math.max(profile.best,S.w);
    eventsOut('rest')
@@ -1868,6 +1877,7 @@ function drawFrame(now,dt=0){
    }else if(!p.wardBoss||!wardBossArt(g,p,w,h,now,calm))livingPatient(g,p,w,h,now,calm);
    g.restore();
    drawCrowdBadge(g,p,now,calm);
+   if(p.confused>0)print(g,'↶',x+18,y-h+12,'#b5fff1',23,'#174f66');
    if(p.slow||p.stun||S.freeze)oval(g,x,y-h*.3,w*.58,h*.56,'#54eaff49','#b8fffd');
    if(p.mark>0)print(g,'✚',x+w*.48,y-h*.62,'#fcfcf1',15,"#2157ac");
    const bar=boss?64:42;
@@ -1877,6 +1887,7 @@ function drawFrame(now,dt=0){
  guardiaDraw(g,now,calm);
  if(S.jose)drawJose(g,S.jose,now,calm);
  if(S.jefferson)drawJefferson(g,S.jefferson,now,calm);
+ if(S.ra)drawRA(g,S.ra,now,calm);
  if(S.mariana)drawMariana(g,S.mariana,now,calm);
  drawFX(dt,now);
  if(S.haunt&&S.haunt.mode!==2){cinemaNun(g,now,S.haunt,calm);artNun(g,now)}
@@ -4124,16 +4135,16 @@ function drawJose(g,j,now,reduced=false){
 "use strict";
 // Fictional challenges, with their own look, tactics and end-of-shift announcements.
 const wardBossRoster=[
- ['visita','Visita General'],['z','Z'],['ra','RA'],['pasillo','Pasillo lleno'],['traslado','El referido sin referencia'],
- ['visita','Visita General: pase de tarde'],['ra','RA: expediente de vuelta'],['z','Z: cambio de turno'],['pasillo','No hay campo'],['traslado','Muestra hemolizada'],
- ['z','Z: ronda nocturna'],['visita','Visita General: el último café'],['ra','RA: interconsulta urgente'],['traslado','Código nocturno'],['ra','La interconsulta eterna'],
- ['pasillo','Sin relevo'],['z','Z: madrugada'],['traslado','Traslado desde la UCI'],['visita','Visita General: Emergencias al límite'],['ra','La caída del EDUS'],
- ['visita','Visita General: domingo'],['z','Z: Nochebuena'],['pasillo','Navidad en el San Juan'],['ra','RA: un minuto más'],['final','El traslado de las 6:59']
+ ['visita','Visita General'],['z','Z'],['expediente','El expediente imposible'],['pasillo','Pasillo lleno'],['traslado','El referido sin referencia'],
+ ['visita','Visita General: pase de tarde'],['expediente','El expediente de vuelta'],['z','Z: cambio de turno'],['pasillo','No hay campo'],['traslado','Muestra hemolizada'],
+ ['z','Z: ronda nocturna'],['visita','Visita General: el último café'],['expediente','Interconsulta urgente'],['traslado','Código nocturno'],['expediente','La interconsulta eterna'],
+ ['pasillo','Sin relevo'],['z','Z: madrugada'],['traslado','Traslado desde la UCI'],['visita','Visita General: Emergencias al límite'],['expediente','La caída del EDUS'],
+ ['visita','Visita General: domingo'],['z','Z: Nochebuena'],['pasillo','Navidad en el San Juan'],['expediente','Un minuto más'],['final','El traslado de las 6:59']
 ];
 const wardBossProfiles={
  visita:{line:'«¿Ya pasaron la visita?»',speed:.68,c:'#fbdc88',tip:'Trae expedientes protegidos en guardias avanzadas.'},
  z:{line:'«Solo cinco minutitos más…»',speed:.66,c:'#cdb3ff',tip:'Se adormece y después acelera por ratos.'},
- ra:{line:'«Me falta revisar una cosita».',speed:.66,c:'#8adfff',tip:'Puede volver a cubrirse con su expediente. Medicina Interna le quita la protección.'},
+ expediente:{line:'«Me falta revisar una cosita».',speed:.66,c:'#8adfff',tip:'Puede volver a cubrirse con su expediente. Medicina Interna le quita la protección.'},
  traslado:{line:'«Doctor, le tenemos un trasladito…»',speed:.69,c:'#ffc092',tip:'Avanza despacio, pero aguanta más.'},
  pasillo:{line:'«¿Seguro que quedan camillas?»',speed:.73,c:'#a3fad1',tip:'Al entrar, acelera brevemente a quienes tiene cerca.'},
  final:{line:'«Último trasladito, antes del relevo».',speed:.65,c:'#ffb1b5',tip:'El jefe más resistente de la campaña.'}
@@ -4157,7 +4168,7 @@ function wardBossMove(p,dt){
   if((p.wardPulse??0)<=0){p.wardPulse=11;for(const e of S.enemies)if(e!==p&&e.type<3&&e.hp>0&&meters(e,p)<125)e.wardHurry=2.25}
   p.wardPulse-=dt;
  }
- if(p.wardBoss==='ra'&&S.level!==14&&S.level>=3&&!p.wardRefilled&&p.hp<=p.max*.51){
+ if(p.wardBoss==='expediente'&&S.level!==14&&S.level>=3&&!p.wardRefilled&&p.hp<=p.max*.51){
   p.wardRefilled=true;if(!(p.mark>0))p.shield=true;
  }
  if(p.wardBoss==='visita'&&!p.wardOpened&&p.hp<p.max*.72){
@@ -4171,8 +4182,8 @@ function wardBossMove(p,dt){
 // These are fictional hospital scenes. Draw at the translated, facing-right patient origin.
 const wardBossDrawing=(()=>{
  const edge='#152643', pale='#f1fbff', gold='#ffe096', teal='#85ead8', blue='#96c8ef', lilac='#e7c9fd';
- const hues={visita:teal,z:blue,ra:lilac,traslado:'#8de3f6',pasillo:'#ffc7a1',final:gold};
- const modes={visita:rounds,z:sleepy,ra:consult,traslado:transfer,pasillo:hall,final:chief};
+ const hues={visita:teal,z:blue,expediente:lilac,traslado:'#8de3f6',pasillo:'#ffc7a1',final:gold};
+ const modes={visita:rounds,z:sleepy,expediente:consult,traslado:transfer,pasillo:hall,final:chief};
  function rect(g,x,y,w,h,r,c,line=edge){
   g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=c;g.fill();
   if(line){g.strokeStyle=line;g.lineWidth=1.6;g.stroke()}
@@ -4280,16 +4291,19 @@ function wardBossArt(g,p,w,h,now,reduced){return wardBossDrawing(g,p,w,h,now,red
 
 </script><script>
 "use strict";
-// One senior consult per shift, shared between guests; no coins deducted.
+// Free consults are shared between senior guests. Older saves used a boolean.
+const consultLimit=(s=S)=>s.infinite?2:raEligible(s)?3:2;
+const consultCount=(s=S)=>Number.isInteger(s.consultCount)?s.consultCount:s.consultUsed?1:0;
+const consultLeft=(s=S)=>Math.max(0,consultLimit(s)-consultCount(s));
 function consultReady(who){
- if(!S||S.phase!=='wave'||S.consultUsed)return false;
+ if(!S||S.phase!=='wave'||!consultLeft())return false;
  if(who===0)return !S.mariana&&!(S.marOffer>0);
  if(who===1)return !S.jose&&!(S.joseBuff>0)&&S.towers.length>0;
  return false;
 }
 function requestConsult(who){
  if(!consultReady(who))return false;
- S.consultUsed=true;
+ S.consultCount=consultCount()+1;
  if(who===0){
   S.marOffer=marianaRules.offerTime;
   marianaActivate();
@@ -4403,6 +4417,14 @@ function areaSkill(t,p,power,kind,duration,radius,cap){
  S.areaSkills.push(spell);
  if(S.areaSkills.length>38)S.areaSkills.shift();
 }
+// Short backwards movement, followed by recovery to prevent permanent crowd locks.
+function confusePatient(p,seconds,ultimate=false){
+ if(p.hp<=0)return;
+ if(p.type===3){p.slow=Math.max(p.slow||0,ultimate?2.2:1.05);return}
+ if(!ultimate&&p.confuseLock>0)return;
+ p.confused=Math.max(p.confused||0,seconds);
+ p.confuseLock=Math.max(p.confuseLock||0,seconds+6);
+}
 function areaSkillStep(dt){
  if(!S.areaSkills?.length)return;
  for(const a of S.areaSkills){
@@ -4413,7 +4435,7 @@ function areaSkillStep(dt){
   const hit=S.enemies.filter(p=>p.hp>0&&meters(a,p)<a.radius).sort((p,q)=>p.left-q.left).slice(0,a.cap);
   if(!mist&&!sun)eventsOut('arcane-pop',a);
   for(const p of hit){
-   if(mist)p.slow=Math.max(p.slow,.65+(a.lv>=4?.27:0));
+   if(mist)confusePatient(p,Math.min(3.2,2.1+a.lv*.11));
    else if(!sun)p.stun=Math.max(p.stun,p.type===3?.18:.62);
    treat(p,a.power*(p.type===3?.80:1),mist?5:sun?3:6,a.lv);
   }
@@ -4498,6 +4520,91 @@ function drawSunCloud(g,a,age,calm){
   }
   g.restore();
  }
+}
+
+</script><script>
+"use strict";
+const RA_LOSSES=5;
+function guardLosses(level){
+ const n=profile.guardLosses?.[level];
+ return Number.isInteger(n)&&n>0?n:0;
+}
+function recordGuardLoss(level){
+ if(!Array.isArray(profile.guardLosses))profile.guardLosses=[];
+ profile.guardLosses[level]=guardLosses(level)+1;
+}
+function raEligible(s=S){return !s.infinite&&guardLosses(s.level)>=RA_LOSSES}
+function restoreRelief(s){
+ if(!s.infinite)for(const p of [...s.queue,...s.enemies]){
+  if(p.wardBoss==='ra'){
+   const b=wardBossEntry(s.level,false);
+   p.wardBoss=b.kind;p.wardBossName=b.name;
+  }
+ }
+}
+function raWave(){
+ S.ra=null;S.raPlan=null;
+ if(raEligible()&&(!S.raYorgos||(S.w-1)%3===0))S.raPlan={at:S.raYorgos?14:4};
+}
+function raStep(dt){
+ if(S.raPlan&&S.waveClock>=S.raPlan.at){
+  S.raPlan=null;
+  const r=S.ra={x:448,y:62,age:0,line:'¡A ordenar la casa!'};
+  joseWalk(r,386,145,'arrival',.65);
+  eventsOut('ra','arrival',r.line);
+ }
+ const r=S.ra;if(!r)return;
+ r.age+=dt;
+ const p=Math.min(1,r.age/r.motion),e=p*p*(3-2*p);
+ r.x=r.ax+(r.bx-r.ax)*e;r.y=r.ay+(r.by-r.ay)*e;
+ if(r.age<r.motion+r.hold)return;
+ if(r.phase==='arrival'){
+  const yorgos=!S.raYorgos;
+  r.line=yorgos?'¡Vamos a comer en Yorgos!':'¡Aquí va otro refuerzo para la guardia!';
+  const bonus=yorgos?200:45;
+  S.raYorgos=true;S.cash+=bonus;
+  joseWalk(r,r.x,r.y,'rounds',4.5);
+  eventsOut('ra','bonus',r.line,bonus);
+ }else if(r.phase==='rounds'){
+  const cases=S.enemies.filter(p=>p.hp>0&&p.type!==3).sort((a,b)=>a.left-b.left).slice(0,2);
+  for(const p of cases){
+   eventsOut('shot',r,p,1,7);p.shield=false;p.revive=false;treat(p,p.hp+1,1,7);
+  }
+  r.line=cases.length?'Estos casos ya se van de alta.':'¡Sigan así, equipo!';
+  joseWalk(r,448,62,'depart',.7);
+  eventsOut('ra','clear',r.line);
+ }else S.ra=null;
+}
+function drawRA(g,r,now,calm){
+ const stride=!calm&&r.phase!=='rounds'&&r.age<r.motion?Math.sin(now*13)*5:0;
+ const facing=r.face||1;
+ g.save();g.translate(r.x,r.y);joseOval(g,0,14,25,6,'#171d35a8');
+ g.translate(0,-Math.abs(stride)*.32);g.scale(facing,1);
+ for(const side of [-1,1]){
+  const foot=side*7+side*stride;
+  josePath(g,[[joseM,side*8,-3],[joseL,foot,11]],'','#223e40',6);
+  joseOval(g,foot+2,12,6.3,2.8,'#dde8e3',joseInk);
+ }
+ joseBox(g,-21,-29,42,31,10,'#dbece4',joseInk);
+ josePath(g,[[joseM,-11,-27],[joseL,0,-13],[joseL,10,-27],[joseZ]],'#226669','#1b4651');
+ josePath(g,[[joseM,-10,-29],[joseQ,-17,-18,-9,-11],[joseQ,-2,-7,1,-16]],'','#456b70',1.7);
+ joseOval(g,1,-16,2.7,2.7,'#e4b664',joseInk);
+ joseOval(g,0,-40,14,16,joseGrad(g,-13,-52,13,-28,'#dba576','#a16144'),joseInk);
+ josePath(g,[[joseM,-14,-43],[joseQ,-16,-59,-3,-60],[joseQ,13,-62,15,-43],[joseL,9,-50],[joseQ,-1,-44,-12,-48],[joseZ]],'#443b42',joseInk);
+ for(const i of [-5,5]){
+  joseBox(g,i-4,-43,8,5,1.5,'#e8fcf9','#314b57');
+  joseOval(g,i,-41,.97,1.2,'#172634');
+ }
+ josePath(g,[[joseM,-3,-32],[joseQ,0,-29,4,-33]],'','#763d36',1.5);
+ josePath(g,[[joseM,15,-23],[joseQ,25,-23,28,-12]],'','#f3fff6',6);
+ joseBox(g,19,-19,16,20,2,'#f8cf80','#83512d');
+ joseBox(g,23,-20,8,3,1,'#f7e9c5','#83512d');
+ joseText(g,'RA',27,-6,7,'#41352d');
+ g.restore();
+ const x=Math.min(735,Math.max(65,r.x));
+ g.save();joseBox(g,x-60,r.y+21,120,18,6,'#233e3a','#ffc979');
+ joseText(g,'RA · JEFE DE INTERNA',x,r.y+33,10,'#fff1bc');g.restore();
+ joseBubble(g,r.x,r.y,r.line,'tape');
 }
 
 </script><script>
@@ -4884,8 +4991,9 @@ function hud(){
  get('crowd-label').hidden=!crowd;
  if(crowd){set('crowd-label',crowd.title);get('crowd-label').style.setProperty('--crowd',crowd.accent)}
  const consult=get('consult');
- set('consult',S.consultUsed?'Interconsulta utilizada':'Pedir interconsulta');
- consult.disabled=!!S.consultUsed||!wave;
+ const left=consultLeft();
+ set('consult',left?'Interconsultas · '+left:'Sin interconsultas');
+ consult.disabled=!left||!wave;
  const offer=wave&&S.marOffer>0;
  const active=!!(S.mariana?.remaining>0);
  get('mariana-notice').hidden=!offer;
@@ -4920,7 +5028,7 @@ function finish(won){
  let lead=won?'07:00 · Llegó el relevo':S.infinite?'Oleadas superadas · '+(S.w-1):'Se llenó Emergencias';
  show("end",title,`<div class="score"><div class="huge">${won?stars(starCount):icon(S.infinite?'cup':'heart')}</div><h3>${lead}</h3><div>${S.resolved} casos resueltos · ${S.beds} camillas libres</div><div>${S.score.toLocaleString("es-CR")} puntos</div></div>
  ${teamProgress()}
- ${!won?'<p>Probá cubrir las curvas, combinar a Diego con Mario o reservar el café para la oleada más larga.</p>':''}
+ ${!won&&!S.infinite?(raEligible()?`<p><strong>RA llega al reintentar.</strong> Trae refuerzos y presupuesto para ordenar la casa.</p>`:`<p>Intentos sin completar esta guardia: ${guardLosses(S.level)}/5. Con 5 derrotas se suma RA en el siguiente intento.</p>`):''}
  ${won?(S.level===24?btn("new","Jugar modo infinito","gold",-1):btn("new","Siguiente nivel · "+(S.level+2),"gold",S.level+1)):btn("new","Reintentar","gold",S.infinite?-1:S.level)}
  <div class="pair">${won?btn('new','Repetir nivel','',S.level):btn("menu","Menú principal")}${btn("returnCampaign","Campaña")}</div>${btn("chat","Chat del Grupo D")}${won?btn("menu","Menú principal"):''}`,true)
 }
@@ -4951,7 +5059,7 @@ function doAction(a,v){
  if(!S)return;
  const t=selectedTower();
  switch(a){
- case 'consult':show('consult','Interconsulta de guardia',`<p>Una llamada gratis por guardia. Elegí a un especialista durante una oleada.</p>${[0,1].map(i=>consultReady(i)?btn('consult-call',i===0?'Llamar a Mariana · Reumatología':'Llamar a José Benavides · Neurología','gold',i):'<p class="dim">'+(i===0?'Mariana':'José Benavides')+' no está disponible en este momento.</p>').join('')}${btn('close','Volver')}`);break;
+ case 'consult':show('consult','Interconsulta de guardia',`<p>Te quedan ${consultLeft()} de ${consultLimit()} llamadas gratis. Elegí a un especialista durante una oleada.</p>${[0,1].map(i=>consultReady(i)?btn('consult-call',i===0?'Llamar a Mariana · Reumatología':'Llamar a José Benavides · Neurología','gold',i):'<p class="dim">'+(i===0?'Mariana':'José Benavides')+' no está disponible en este momento.</p>').join('')}${btn('close','Volver')}`);break;
  case 'consult-call':if(requestConsult(v)){closeDialog();save();hud()}break;
  case 'mariana':if(marianaActivate()){save();hud()}break;
  case 'prop':
@@ -5045,6 +5153,10 @@ eventsOut=(k,v,q,i,lv)=>{
  switch(k){
  case 'session':save();break;
  case 'consult':save();hud();break;
+ case 'ra':
+   banner('RA · '+q,3500);
+   if(v==='bonus'){noise('up');effects('ult',400,236,'#ffde92','+'+i+' monedas',0,0,0,1.4);renderPanel();hud()}
+   save();break;
  case 'jefferson':
    banner('San Jefferson · '+q,3150);
    if(v==='scold'){noise('guardia-intern')}else noise('up');

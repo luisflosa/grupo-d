@@ -28,6 +28,14 @@ function areaSkill(t,p,power,kind,duration,radius,cap){
  S.areaSkills.push(spell);
  if(S.areaSkills.length>38)S.areaSkills.shift();
 }
+// Short backwards movement, followed by recovery to prevent permanent crowd locks.
+function confusePatient(p,seconds,ultimate=false){
+ if(p.hp<=0)return;
+ if(p.type===3){p.slow=Math.max(p.slow||0,ultimate?2.2:1.05);return}
+ if(!ultimate&&p.confuseLock>0)return;
+ p.confused=Math.max(p.confused||0,seconds);
+ p.confuseLock=Math.max(p.confuseLock||0,seconds+6);
+}
 function areaSkillStep(dt){
  if(!S.areaSkills?.length)return;
  for(const a of S.areaSkills){
@@ -38,7 +46,7 @@ function areaSkillStep(dt){
   const hit=S.enemies.filter(p=>p.hp>0&&meters(a,p)<a.radius).sort((p,q)=>p.left-q.left).slice(0,a.cap);
   if(!mist&&!sun)eventsOut('arcane-pop',a);
   for(const p of hit){
-   if(mist)p.slow=Math.max(p.slow,.65+(a.lv>=4?.27:0));
+   if(mist)confusePatient(p,Math.min(3.2,2.1+a.lv*.11));
    else if(!sun)p.stun=Math.max(p.stun,p.type===3?.18:.62);
    treat(p,a.power*(p.type===3?.80:1),mist?5:sun?3:6,a.lv);
   }

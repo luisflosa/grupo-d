@@ -2,8 +2,8 @@
 // These are fictional hospital scenes. Draw at the translated, facing-right patient origin.
 const wardBossDrawing=(()=>{
  const edge='#152643', pale='#f1fbff', gold='#ffe096', teal='#85ead8', blue='#96c8ef', lilac='#e7c9fd';
- const hues={visita:teal,z:blue,ra:lilac,traslado:'#8de3f6',pasillo:'#ffc7a1',final:gold};
- const modes={visita:rounds,z:sleepy,ra:consult,traslado:transfer,pasillo:hall,final:chief};
+ const hues={visita:teal,z:blue,expediente:lilac,traslado:'#8de3f6',pasillo:'#ffc7a1',final:gold};
+ const modes={visita:rounds,z:sleepy,expediente:consult,traslado:transfer,pasillo:hall,final:chief};
  function rect(g,x,y,w,h,r,c,line=edge){
   g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=c;g.fill();
   if(line){g.strokeStyle=line;g.lineWidth=1.6;g.stroke()}
