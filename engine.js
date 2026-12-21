@@ -41,7 +41,7 @@ function ghostStep(dt){
    const base=S.queue.find(p=>p.type===0)||S.queue[0];
    if(base){
     const hp=Math.round(base.max*3.2);
-    S.queue.splice(Math.min(4,S.queue.length),0,{...base,i:(S.count||0)+100,nunBoss:true,type:3,hp,max:hp,shield:false,revive:false,speed:base.speed*.74});
+    S.queue.splice(Math.min(4,S.queue.length),0,{...base,i:(S.count||0)+100,nunBoss:true,type:3,hp,max:hp,shield:false,revive:false,crowd:undefined,crowdGroup:undefined,crowdAt:undefined,speed:base.speed*.74});
     S.count++;
    }
   }
@@ -189,7 +189,8 @@ function bossName(){
 }
 function launch(){
  if(S.phase!=='prep'||!S.towers.length)return false;
- S.event=futureEvent();S.boss=nextBoss();S.w++;S.phase="wave";S.timer=.05;S.evTime=S.event===0?12:10;
+ S.crowd=nextCrowd();S.areaSkills=[];S.lastCrowdGroup=null;
+ S.event=S.crowd>=0?-1:futureEvent();S.boss=nextBoss();S.w++;S.phase="wave";S.timer=.05;S.evTime=S.event===0?12:10;
  if(S.event===3)S.cash+=60;
  if(S.event===0)S.boost=Math.max(S.boost,12);
  let w=S.w,l=S.infinite?Math.min(24,Math.floor((w-1)*1.4)):S.level;
@@ -199,7 +200,9 @@ function launch(){
  const campaign= Math.min(1,waveIndex/349);
  const window=Math.round(S.infinite?60+108*Math.min(1,waveIndex/58)**.78:60+108*campaign**.82);
  const steady=Math.round(S.infinite?16+39*Math.min(1,waveIndex/58):16+39*campaign**.9);
- let n=steady+(S.event===4?Math.ceil(steady*.53):0);
+ const theme=crowdThemes[S.crowd];
+ const n=steady+(theme?Math.round(steady*theme.extra):S.event===4?Math.ceil(steady*.53):0);
+ const groups=theme?crowdPlan(n,window,theme):null;
  S.waveClock=0;S.waveWindow=window;S.waveEndAt=window+1.2;
  S.economy=Math.min(.84,.63+l*.008);
  S.marOffer=0;
@@ -217,14 +220,15 @@ function launch(){
  S.queue=[];S.haunt=null;
  const finale=S.boss?wardBossEntry(S.level,S.infinite):null;
  for(let j=0;j<n;j++){
-   const route=j%trails[S.map].length;
+   const route=(groups?groups[j].g:j)%trails[S.map].length;
    const kind=Math.floor(rng()*7),boss=S.boss&&j===Math.floor(n*.63);
-   const type=boss?3:((w>1||l>0)&&j%Math.max(4,7-Math.floor(l/8))===3)?2:j%5===1?1:0;
+   const type=boss?3:((w>1||l>0)&&j%Math.max(4,7-Math.floor(l/8))===3)?2:(theme&&S.crowd===0?j%3===1:j%5===1)?1:0;
    const scale=finale?.kind==='final'||S.infinite||l%5===4?5.4:Math.min(4.9,2.6+l*.095+(finale?.kind==='traslado'?.3:0));
    const base=type===3?scale:type===2?1.65:type===1?.76:1;
-   const hp=Math.floor(health*base*(.94+rng()*.12)*(S.event===4?.36:1)*(S.event===7&&j===0?2:1));
+   const hp=Math.floor(health*base*(theme?.78:1)*(.94+rng()*.12)*(S.event===4?.36:1)*(S.event===7&&j===0?2:1));
    const spd=(69+Math.min(26,S.infinite?w*1.3:campaign*26))*(type===3?finale.speed:type===1?1.34:type===2?.81:1);
    S.queue.push({i:j,kind,type,hp,max:hp,speed:spd,route,d:0,slow:0,mark:0,stun:0,flash:0,dir:1,alt:j%4,shield:(boss&&(l===4||finale.kind==='visita'&&l>=7))||(!boss&&l>=10&&j%8===6),revive:boss&&l===9,
+    ...(groups?{crowd:S.crowd,crowdAt:groups[j].at,crowdGroup:groups[j].g}:null),
     ...(boss?{wardBoss:finale.kind,wardBossName:finale.name}:null)});
  }
  S.count=n;S.interval=window/(n-1);
@@ -276,11 +280,9 @@ function fire(t,targets){
    if(b&&lv>=5)delay*=1.6;
  }
  if(id===3){
-   for(let e of targets.slice(0,2)){
-     if(e.hp<=0)continue;
-     apply(e,power*(b?1.8:1));
-     area(e,a?124:62).forEach(other=>treat(other,power*.38,id,lv,t));
-   }
+   // The pair blankets a whole section instead of dealing heavy single-target hits.
+   areaSkill(t,prime,power*(b?.67:.55),'sun',1.05,74+lv*3+(a?24:0),a?10:8);
+   delay*=1.59;
  }
  if(id===4||id===6){
    const max=id===4?(b?(lv>=5?8:5):3):(a?5:2)+(postLink(t,6)?1:0);
@@ -293,15 +295,16 @@ function fire(t,targets){
    }
    list.forEach((e,i)=>{
     if(id===6&&t.shots%3===0)e.stun=Math.max(e.stun,postLink(t,3)?.52:.19);
-    apply(e,power*(i?.61:1)*(id===4&&a?(e.type>=2?2.95:1.45):1),last);last=e;
+    apply(e,power*(i?.61:1)*(id===4&&a?(e.type>=2?2.95:1.45):1)*(id===6&&t.shots%3===0?.65:1),last);last=e;
    })
    if(id===4&&b&&lv>=5)bump("scope",list.length);
+   if(id===6&&t.shots%3===0)areaSkill(t,prime,power*(a?.51:.42),'rune',.97,67+lv*2.8,a?7:5);
    if(id===6&&b){delay*=.52;bump("pace")}
    if(id===4&&postLink(t,5))delay/=1.45;
  }
  if(id===5){
-   apply(prime,power);
-   if(b)[prime,...area(prime,109)].forEach(e=>{e.slow=1;e.stun=Math.max(e.stun,.2);if(e!==prime)apply(e,power*.8,prime)});
+   areaSkill(t,prime,power*(b?.36:.32),'mist',1.19,44+lv*2.4+(b?16:0),b?7:5);
+   delay*=1.68;
    if(S.evTime&&S.event===5)delay*=2;
  }
  delay/=t.supportRate||1;
@@ -348,13 +351,14 @@ function done(won){
 function step(dt){
  if(!S||S.phase!=='wave')return;
  S.t+=dt;S.timer-=dt;S.waveClock=(S.waveClock||0)+dt;
- ghostStep(dt);guardiaStep(dt);marianaStep(dt);joseStep(dt);jeffersonStep(dt);
+ ghostStep(dt);guardiaStep(dt);marianaStep(dt);joseStep(dt);jeffersonStep(dt);areaSkillStep(dt);
  for(let k of ["boost","freeze","evTime"])S[k]=Math.max(0,S[k]-dt);
- if(S.timer<=0&&S.queue.length){
+ if(S.queue.length&&(Number.isFinite(S.queue[0].crowdAt)?S.waveClock>=S.queue[0].crowdAt:S.timer<=0)){
    const e=S.queue.shift();updateXY(e);S.enemies.push(e);
    const k=(S.count-S.queue.length);
    const rhythm=S.waveWindow?(k%7===5?.48:k%7===6?.56:k%7===0?1.58:k%7===1?1.38:1):1;
    S.timer=S.interval*rhythm;
+   if(e.crowdGroup!=null&&S.lastCrowdGroup!==e.crowdGroup){S.lastCrowdGroup=e.crowdGroup;eventsOut('crowdGroup',e.crowd,e.crowdGroup)}
    if(e.type===3)eventsOut('boss',e);
    if(S.chat.lastWave!==S.w&&S.queue.length<=S.count*.55){
     S.chat.lastWave=S.w;waveChat();
@@ -390,7 +394,7 @@ function step(dt){
    if(S.event===4)bump('triple');
    bump('waves');
    if(S.w===S.total&&!S.infinite){done(true);return}
-   S.marOffer=0;S.haunt=null;S.phase="prep";S.cash+=restPay(S.w);S.evTime=0;S.boost=0;S.freeze=0;
+   S.marOffer=0;S.haunt=null;S.areaSkills=[];S.phase="prep";S.cash+=restPay(S.w);S.evTime=0;S.boost=0;S.freeze=0;
    for(const t of S.towers){t.cd=0;t.blink=0;t.reload=Math.max(0,t.reload-10)}
    if(S.infinite)profile.best=Math.max(profile.best,S.w);
    eventsOut('rest')

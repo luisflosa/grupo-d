@@ -425,3 +425,5 @@ img.face{image-rendering:auto}
 #consult:disabled {opacity:.52; cursor:default}
 
 #grid .copies {border-radius:4px;background:#194452;color:#b6f8e6;padding:0 3px}
+
+#crowd-label {padding:6px 9px;border:1px solid var(--crowd,#f8b6ed);border-radius:9px;background:#302546;color:var(--crowd,#f8b6ed);font-size:.78rem;font-weight:850;line-height:1.16;text-align:center}

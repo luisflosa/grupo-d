@@ -99,7 +99,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="grupo-d-release" content="arcade-14">
+<meta name="grupo-d-release" content="arcade-15">
 <meta name="theme-color" content="#081638"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Grupo D">
@@ -539,6 +539,8 @@ img.face{image-rendering:auto}
 
 #grid .copies {border-radius:4px;background:#194452;color:#b6f8e6;padding:0 3px}
 
+#crowd-label {padding:6px 9px;border:1px solid var(--crowd,#f8b6ed);border-radius:9px;background:#302546;color:var(--crowd,#f8b6ed);font-size:.78rem;font-weight:850;line-height:1.16;text-align:center}
+
 </style>
 </head>
 <body>
@@ -624,6 +626,7 @@ img.face{image-rendering:auto}
         <span id="countdown" role="status" hidden></span>
       </div>
       <div id="ward-boss" hidden><span id="ward-boss-label"></span><progress id="ward-boss-bar" max="100" aria-label="Atención pendiente del jefe"></progress></div>
+      <div id="crowd-label" hidden></div>
       <div id="wave-status" hidden><progress id="wave-progress" aria-label="Progreso de la oleada" max="100"></progress><small id="pending-patients"></small></div>
       <button class="gold" id="go" data-act="wave"></button>
     </aside>
@@ -658,19 +661,19 @@ const docs=[
   moves:["Insulina simple","Insulina NPH","Glargina"],branches:[["Bomba de insulina","Infusión continua","Mantiene hasta tres casos bajo control."],["Ozempic","Mounjaro","Frena y atiende grupos enteros. Mounjaro da el mayor impacto por disparo."]],
   ult:"Mounjaro celestial",effect:"Una pluma gigante congela todas las filas y reduce sus pendientes.",line:"¿Y cuánto tiene de glicada?",quip:"¡Se liberó una pluma!"},
  {name:"Diana González y Ricardo Rodríguez",short:"Diana y Ricardo",job:"Dermatología",c:"#ff99bf",sprite:4,dual:true,price:115,range:144,hit:15,delay:.82,
-  desc:"Dos especialistas en un puesto. Cada uno cubre un caso y la crema de rosas actúa en área.",
-  moves:["Crema de rosas","Hidrocortisona","Clobetasol"],branches:[["Metotrexato","Ciclosporina","Amplía al doble el radio del efecto."],["Adalimumab","Secukinumab","Multiplica el efecto en el centro."]],
+  desc:"Diana y Ricardo cubren a la multitud con nubes de bloqueador y sombrillas. Menos potencia por paciente, pero hasta ocho al mismo tiempo.",
+  moves:["Nube de bloqueador","Sombrillas al sol","Pantalla solar"],branches:[["Sombrillas XXL","Festival bajo sombra","Mayor radio y hasta diez pacientes por pulso."],["Bloqueador reforzado","Pantalla total","Mayor potencia de toda la nube."]],
   ult:"Tormenta de biológicos",effect:"Una ola rosada resuelve pendientes en las dos filas.",line:"¿Hay foto de la lesión?",quip:"¡Con buena iluminación, porfa!"},
  {name:"Geraldine Chiari",short:"Geraldine",job:"Gastroenterología",c:"#ffad5a",sprite:3,price:105,range:174,hit:22,delay:1.02,
   desc:"El endoscopio salta hasta a tres casos cercanos. Rinde mejor cuando la fila va junta.",
   moves:["Omeprazol","Esomeprazol","Gastroscopía"],branches:[["Ligadura de várices","CPRE","Mayor potencia contra casos complejos."],["Preparación con PEG","Colonoscopías para todos","Recorre hasta ocho expedientes."]],
   ult:"Colonoscopías para todos",effect:"Recorre los pasillos completos con un endoscopio gigante.",line:"¿Desde qué hora está en ayunas?",quip:"¿Quién movió la torre de endoscopía?"},
  {name:"Luis Diego Flores Salazar",short:"Diego",job:"Medicina Paliativa",c:"#4df0ef",sprite:5,price:95,range:156,hit:20,delay:.77,
-  desc:"Controla síntomas y da un 20 % de velocidad adicional a los puestos cercanos.",
-  moves:["Morfina","Fentanilo","Metadona"],branches:[["PICC","Port-a-Cath","Conecta puestos cercanos. En nivel 5 potencia a todo el hospital."],["Bloqueos periféricos","Bloqueo del ganglio estrellado","Frena y alivia toda una zona."]],
+  desc:"Deja una nube que atiende a varios casos en pulsos, con menor potencia por paciente. Sigue acelerando a otros puestos cercanos.",
+  moves:["Nube de calma","Bruma paliativa","Neblina de alivio"],branches:[["PICC","Port-a-Cath","Conecta puestos cercanos. En nivel 5 potencia a todo el hospital."],["Neblina expansiva","Nube de guardia","Una bruma más amplia alcanza hasta siete casos y los ralentiza."]],
   ult:"Interconsulta aceptada",effect:"Libera hasta cuatro camillas y acelera a todo el grupo.",line:"¿Y quién habló con la familia?",quip:"Ahora sí, todo el mundo con acceso."},
  {name:"Silvana López",short:"Silvana",job:"Cardiología",c:"#ff716f",sprite:7,price:110,range:154,hit:17,delay:.74,
-  desc:"Cada pulso rebota a un segundo caso. Puede dejar la fila en pausa por un instante.",
+  desc:"Los pulsos rebotan. Cada tercer ataque dibuja un sello arcano que estalla y detiene varios casos brevemente.",
   moves:["Electrocardiograma","Troponinas seriadas","Ecocardiograma para todos"],branches:[["Cardioversión","Descarga sincronizada","El pulso salta hasta a cinco casos."],["Marcapasos transitorio","Marcapasos definitivo","Dispara al doble de frecuencia."]],
   ult:"Marcapasos para todos",effect:"Propaga pulsos eléctricos que detienen todos los casos por 5 segundos.",line:"Mándenme el electro.",quip:"¡Ya encontré el eco!"}
 ];
@@ -841,7 +844,7 @@ function ghostStep(dt){
    const base=S.queue.find(p=>p.type===0)||S.queue[0];
    if(base){
     const hp=Math.round(base.max*3.2);
-    S.queue.splice(Math.min(4,S.queue.length),0,{...base,i:(S.count||0)+100,nunBoss:true,type:3,hp,max:hp,shield:false,revive:false,speed:base.speed*.74});
+    S.queue.splice(Math.min(4,S.queue.length),0,{...base,i:(S.count||0)+100,nunBoss:true,type:3,hp,max:hp,shield:false,revive:false,crowd:undefined,crowdGroup:undefined,crowdAt:undefined,speed:base.speed*.74});
     S.count++;
    }
   }
@@ -989,7 +992,8 @@ function bossName(){
 }
 function launch(){
  if(S.phase!=='prep'||!S.towers.length)return false;
- S.event=futureEvent();S.boss=nextBoss();S.w++;S.phase="wave";S.timer=.05;S.evTime=S.event===0?12:10;
+ S.crowd=nextCrowd();S.areaSkills=[];S.lastCrowdGroup=null;
+ S.event=S.crowd>=0?-1:futureEvent();S.boss=nextBoss();S.w++;S.phase="wave";S.timer=.05;S.evTime=S.event===0?12:10;
  if(S.event===3)S.cash+=60;
  if(S.event===0)S.boost=Math.max(S.boost,12);
  let w=S.w,l=S.infinite?Math.min(24,Math.floor((w-1)*1.4)):S.level;
@@ -999,7 +1003,9 @@ function launch(){
  const campaign= Math.min(1,waveIndex/349);
  const window=Math.round(S.infinite?60+108*Math.min(1,waveIndex/58)**.78:60+108*campaign**.82);
  const steady=Math.round(S.infinite?16+39*Math.min(1,waveIndex/58):16+39*campaign**.9);
- let n=steady+(S.event===4?Math.ceil(steady*.53):0);
+ const theme=crowdThemes[S.crowd];
+ const n=steady+(theme?Math.round(steady*theme.extra):S.event===4?Math.ceil(steady*.53):0);
+ const groups=theme?crowdPlan(n,window,theme):null;
  S.waveClock=0;S.waveWindow=window;S.waveEndAt=window+1.2;
  S.economy=Math.min(.84,.63+l*.008);
  S.marOffer=0;
@@ -1017,14 +1023,15 @@ function launch(){
  S.queue=[];S.haunt=null;
  const finale=S.boss?wardBossEntry(S.level,S.infinite):null;
  for(let j=0;j<n;j++){
-   const route=j%trails[S.map].length;
+   const route=(groups?groups[j].g:j)%trails[S.map].length;
    const kind=Math.floor(rng()*7),boss=S.boss&&j===Math.floor(n*.63);
-   const type=boss?3:((w>1||l>0)&&j%Math.max(4,7-Math.floor(l/8))===3)?2:j%5===1?1:0;
+   const type=boss?3:((w>1||l>0)&&j%Math.max(4,7-Math.floor(l/8))===3)?2:(theme&&S.crowd===0?j%3===1:j%5===1)?1:0;
    const scale=finale?.kind==='final'||S.infinite||l%5===4?5.4:Math.min(4.9,2.6+l*.095+(finale?.kind==='traslado'?.3:0));
    const base=type===3?scale:type===2?1.65:type===1?.76:1;
-   const hp=Math.floor(health*base*(.94+rng()*.12)*(S.event===4?.36:1)*(S.event===7&&j===0?2:1));
+   const hp=Math.floor(health*base*(theme?.78:1)*(.94+rng()*.12)*(S.event===4?.36:1)*(S.event===7&&j===0?2:1));
    const spd=(69+Math.min(26,S.infinite?w*1.3:campaign*26))*(type===3?finale.speed:type===1?1.34:type===2?.81:1);
    S.queue.push({i:j,kind,type,hp,max:hp,speed:spd,route,d:0,slow:0,mark:0,stun:0,flash:0,dir:1,alt:j%4,shield:(boss&&(l===4||finale.kind==='visita'&&l>=7))||(!boss&&l>=10&&j%8===6),revive:boss&&l===9,
+    ...(groups?{crowd:S.crowd,crowdAt:groups[j].at,crowdGroup:groups[j].g}:null),
     ...(boss?{wardBoss:finale.kind,wardBossName:finale.name}:null)});
  }
  S.count=n;S.interval=window/(n-1);
@@ -1076,11 +1083,9 @@ function fire(t,targets){
    if(b&&lv>=5)delay*=1.6;
  }
  if(id===3){
-   for(let e of targets.slice(0,2)){
-     if(e.hp<=0)continue;
-     apply(e,power*(b?1.8:1));
-     area(e,a?124:62).forEach(other=>treat(other,power*.38,id,lv,t));
-   }
+   // The pair blankets a whole section instead of dealing heavy single-target hits.
+   areaSkill(t,prime,power*(b?.67:.55),'sun',1.05,74+lv*3+(a?24:0),a?10:8);
+   delay*=1.59;
  }
  if(id===4||id===6){
    const max=id===4?(b?(lv>=5?8:5):3):(a?5:2)+(postLink(t,6)?1:0);
@@ -1093,15 +1098,16 @@ function fire(t,targets){
    }
    list.forEach((e,i)=>{
     if(id===6&&t.shots%3===0)e.stun=Math.max(e.stun,postLink(t,3)?.52:.19);
-    apply(e,power*(i?.61:1)*(id===4&&a?(e.type>=2?2.95:1.45):1),last);last=e;
+    apply(e,power*(i?.61:1)*(id===4&&a?(e.type>=2?2.95:1.45):1)*(id===6&&t.shots%3===0?.65:1),last);last=e;
    })
    if(id===4&&b&&lv>=5)bump("scope",list.length);
+   if(id===6&&t.shots%3===0)areaSkill(t,prime,power*(a?.51:.42),'rune',.97,67+lv*2.8,a?7:5);
    if(id===6&&b){delay*=.52;bump("pace")}
    if(id===4&&postLink(t,5))delay/=1.45;
  }
  if(id===5){
-   apply(prime,power);
-   if(b)[prime,...area(prime,109)].forEach(e=>{e.slow=1;e.stun=Math.max(e.stun,.2);if(e!==prime)apply(e,power*.8,prime)});
+   areaSkill(t,prime,power*(b?.36:.32),'mist',1.19,44+lv*2.4+(b?16:0),b?7:5);
+   delay*=1.68;
    if(S.evTime&&S.event===5)delay*=2;
  }
  delay/=t.supportRate||1;
@@ -1148,13 +1154,14 @@ function done(won){
 function step(dt){
  if(!S||S.phase!=='wave')return;
  S.t+=dt;S.timer-=dt;S.waveClock=(S.waveClock||0)+dt;
- ghostStep(dt);guardiaStep(dt);marianaStep(dt);joseStep(dt);jeffersonStep(dt);
+ ghostStep(dt);guardiaStep(dt);marianaStep(dt);joseStep(dt);jeffersonStep(dt);areaSkillStep(dt);
  for(let k of ["boost","freeze","evTime"])S[k]=Math.max(0,S[k]-dt);
- if(S.timer<=0&&S.queue.length){
+ if(S.queue.length&&(Number.isFinite(S.queue[0].crowdAt)?S.waveClock>=S.queue[0].crowdAt:S.timer<=0)){
    const e=S.queue.shift();updateXY(e);S.enemies.push(e);
    const k=(S.count-S.queue.length);
    const rhythm=S.waveWindow?(k%7===5?.48:k%7===6?.56:k%7===0?1.58:k%7===1?1.38:1):1;
    S.timer=S.interval*rhythm;
+   if(e.crowdGroup!=null&&S.lastCrowdGroup!==e.crowdGroup){S.lastCrowdGroup=e.crowdGroup;eventsOut('crowdGroup',e.crowd,e.crowdGroup)}
    if(e.type===3)eventsOut('boss',e);
    if(S.chat.lastWave!==S.w&&S.queue.length<=S.count*.55){
     S.chat.lastWave=S.w;waveChat();
@@ -1190,7 +1197,7 @@ function step(dt){
    if(S.event===4)bump('triple');
    bump('waves');
    if(S.w===S.total&&!S.infinite){done(true);return}
-   S.marOffer=0;S.haunt=null;S.phase="prep";S.cash+=restPay(S.w);S.evTime=0;S.boost=0;S.freeze=0;
+   S.marOffer=0;S.haunt=null;S.areaSkills=[];S.phase="prep";S.cash+=restPay(S.w);S.evTime=0;S.boost=0;S.freeze=0;
    for(const t of S.towers){t.cd=0;t.blink=0;t.reload=Math.max(0,t.reload-10)}
    if(S.infinite)profile.best=Math.max(profile.best,S.w);
    eventsOut('rest')
@@ -1847,6 +1854,7 @@ function drawFrame(now,dt=0){
    if(t.lv>=6&&t.reload<=0)print(g,"★",x+22,y-46,"#ffdb39",20,"#493019");
    if(t.lv<TOP&&S.cash>=costUp(t))print(g,"+",x+(t.lv>=6?-23:22),y-45,"#ffef6b",20,"#162042");
  }
+ drawAreaSkills(g,now,calm);
  for(let p of [...S.enemies].sort((a,b)=>a.y-b.y)){
    const x=Math.round(p.x),y=Math.round(p.y),c=color(p.kind),boss=p.type===3;
    const h=boss?78:p.type===2?57:47,w=Math.floor(h*.8125);
@@ -1859,6 +1867,7 @@ function drawFrame(now,dt=0){
     oval(g,0,-49,14,20,'#c4c2d8','#4a4068');oval(g,-5,-50,2.4,2.4,'#151326');oval(g,5,-50,2.4,2.4,'#151326');oval(g,0,-39,2.5,3.5,'#33264a');
    }else if(!p.wardBoss||!wardBossArt(g,p,w,h,now,calm))livingPatient(g,p,w,h,now,calm);
    g.restore();
+   drawCrowdBadge(g,p,now,calm);
    if(p.slow||p.stun||S.freeze)oval(g,x,y-h*.3,w*.58,h*.56,'#54eaff49','#b8fffd');
    if(p.mark>0)print(g,'✚',x+w*.48,y-h*.62,'#fcfcf1',15,"#2157ac");
    const bar=boss?64:42;
@@ -2424,7 +2433,7 @@ function guardiaAddPatients(scene) {
   for (let j=0;j<GUARDIA_PATIENTS;j++) {
     const p = scene.templates[j%scene.templates.length];
     const i = nextIndex++;
-    S.queue.push({...p, i, hp:p.max, d:0, slow:0, mark:0, stun:0, flash:0, dir:1,
+    S.queue.push({...p, i, crowd:undefined,crowdGroup:undefined,crowdAt:undefined,hp:p.max, d:0, slow:0, mark:0, stun:0, flash:0, dir:1,
       alt:i%4, revive:false});
   }
   S.count+=GUARDIA_PATIENTS;
@@ -4365,6 +4374,134 @@ function drawJefferson(g,j,now,calm){
 
 </script><script>
 "use strict";
+// Fictional themes. Groups replace the ordinary cadence, not campaign waves or bosses.
+const crowdThemes=[
+ {title:'Concierto de Karol G en el Estadio Nacional',hint:'Entran grupos rápidos. Las nubes rinden donde se junta la fila.',accent:'#fb9be6',group:6,step:.25,extra:.48,color:'#fd91ce'},
+ {title:'Tope Nacional',hint:'Entran bandadas grandes. Cubrí las curvas antes de que lleguen.',accent:'#ffd782',group:8,step:.31,extra:.52,color:'#ffe09a'}
+];
+function nextCrowd(w=S.w+1){
+ if(S.infinite)return w===3?0:w===7?1:w>=11&&w%8===3&&w%5!==0?Math.floor(w/8)%2:-1;
+ if(w===S.total)return -1;
+ if(w===3)return S.level%2;
+ if(S.level>=5&&w===7&&S.level%3===2)return 1-S.level%2;
+ return -1;
+}
+function crowdPlan(n,window,theme){
+ const groups=Math.ceil(n/theme.group);
+ const head=Math.ceil(n/groups), rem=n%groups;
+ const out=[];let cursor=0;
+ for(let g=0;g<groups;g++){
+  const length=head-(rem>0&&g>=rem?1:0);
+  const start=groups===1?0:(window-(head-1)*theme.step)*g/(groups-1);
+  for(let j=0;j<length;j++)out[cursor++]={g,at:start+j*theme.step};
+ }
+ return out;
+}
+function areaSkill(t,p,power,kind,duration,radius,cap){
+ const spell={kind,x:p.x,y:p.y,left:duration,total:duration,next:kind==='rune'?.34:0,radius,cap,power,lv:t.lv};
+ S.areaSkills??=[];
+ S.areaSkills.push(spell);
+ if(S.areaSkills.length>38)S.areaSkills.shift();
+}
+function areaSkillStep(dt){
+ if(!S.areaSkills?.length)return;
+ for(const a of S.areaSkills){
+  a.left-=dt;a.next-=dt;
+  if(a.next>0||a.left<=0)continue;
+  const mist=a.kind==='mist',sun=a.kind==='sun';
+  a.next=mist?.42:sun?.47:10;
+  const hit=S.enemies.filter(p=>p.hp>0&&meters(a,p)<a.radius).sort((p,q)=>p.left-q.left).slice(0,a.cap);
+  if(!mist&&!sun)eventsOut('arcane-pop',a);
+  for(const p of hit){
+   if(mist)p.slow=Math.max(p.slow,.65+(a.lv>=4?.27:0));
+   else if(!sun)p.stun=Math.max(p.stun,p.type===3?.18:.62);
+   treat(p,a.power*(p.type===3?.80:1),mist?5:sun?3:6,a.lv);
+  }
+ }
+ S.areaSkills=S.areaSkills.filter(a=>a.left>0);
+}
+function drawAreaSkills(g,now,calm){
+ for(const a of S.areaSkills||[]){
+  const age=1-a.left/a.total;
+  g.save();g.translate(a.x,a.y);
+  if(a.kind==='sun'){
+   drawSunCloud(g,a,age,calm);
+  }else if(a.kind==='mist'){
+   const r=a.radius*(.72+.28*Math.min(1,age*4));
+   const layers=profile.quality==='baja'?3:6;
+   const fade=Math.min(.9,a.left*2.7);
+   g.globalAlpha=fade;
+   for(let j=0;j<layers;j++){
+    const theta=j*Math.PI*2/layers+(calm?0:now*.62);
+    const x=Math.cos(theta)*r*.46,y=Math.sin(theta)*r*.39-4;
+    const gl=g.createRadialGradient(x,y,0,x,y,r*.63);
+    gl.addColorStop(0,j%2?'#d2f8ff78':'#88eed9a0');gl.addColorStop(.54,'#91efeb56');gl.addColorStop(1,'#56cae000');
+    g.fillStyle=gl;g.fillRect(x-r*.63,y-r*.63,r*1.26,r*1.26);
+   }
+   if(!calm&&layers>3)for(let i=0;i<5;i++){
+    const x=Math.cos(i*2.4+now*.8)*r*.63,y=Math.sin(i*2.4+now*.8)*r*.64;
+    g.fillStyle=i%2?'#daffffa9':'#a1ffceaa';g.fillRect(x,y,2.5,2.5);
+   }
+  }else{
+   const r=a.radius*(.82+.10*Math.sin(Math.min(1,age*4)*Math.PI));
+   const fired=a.next>1;
+   g.globalAlpha=Math.min(1,a.left*3.4);
+   const gl=g.createRadialGradient(0,0,4,0,0,r);
+   gl.addColorStop(0,fired?'#fff9dfaa':'#ccaff384');gl.addColorStop(.47,'#a56aff60');gl.addColorStop(1,'#8547fa00');
+   g.fillStyle=gl;g.fillRect(-r,-r,r*2,r*2);
+   g.scale(1,.81);g.rotate(calm?0:now*.63);
+   g.lineWidth=2;g.strokeStyle=fired?'#fff4ad':'#e4aeff';
+   for(const rr of [.64,.89]){g.beginPath();g.arc(0,0,r*rr,0,Math.PI*2);g.stroke()}
+   for(let j=0;j<7;j++){
+    g.save();g.rotate(j*Math.PI*2/7);g.translate(r*.75,0);
+    g.beginPath();g.moveTo(-3,-5);g.lineTo(4,0);g.lineTo(-3,5);g.lineTo(0,0);g.closePath();g.stroke();g.restore();
+   }
+   g.strokeStyle='#ffc979';g.beginPath();g.moveTo(0,-r*.48);g.lineTo(-r*.21,0);g.lineTo(0,r*.48);g.lineTo(r*.21,0);g.closePath();g.stroke();
+  }
+  g.restore();
+ }
+}
+function drawCrowdBadge(g,p,now,calm){
+ if(p.crowd==null||p.type>1)return;
+ const theme=crowdThemes[p.crowd],x=p.x+(p.dir||1)*9,y=p.y-23;
+ g.save();g.translate(x,y);
+ if(!calm)g.rotate(Math.sin(now*8+p.i)*.22);
+ if(p.crowd===0){
+  g.shadowBlur=5;g.shadowColor=theme.color;joseBox(g,-2,-5,4,10,2,theme.color,'#aa6086');
+  joseOval(g,0,-5,2.7,2.2,'#fff2ff');
+ }else{
+  josePath(g,[[joseM,0,7],[joseL,0,-11]],'','#fff2d1',1.25);
+  josePath(g,[[joseM,0,-10],[joseQ,7,-15,15,-10],[joseL,15,-2],[joseQ,6,-6,0,-2],[joseZ]],theme.color,'#874b32',.75);
+ }
+ g.restore();
+}
+
+function drawSunCloud(g,a,age,calm){
+ const r=a.radius*.80;
+ g.globalAlpha=Math.min(1,a.left*2.9);
+ const glow=g.createRadialGradient(0,0,0,0,0,r*1.14);
+ glow.addColorStop(0,'#fff9d7cc');glow.addColorStop(.54,'#ffd1e892');glow.addColorStop(1,'#ffacd000');
+ g.fillStyle=glow;g.fillRect(-r*1.14,-r*1.14,r*2.28,r*2.28);
+ const umbrellas=profile.quality==='baja'?2:3;
+ for(let j=0;j<umbrellas;j++){
+  const x=(j-(umbrellas-1)/2)*r*.59,y=-19-(calm?0:Math.sin(age*Math.PI+j*.5)*10);
+  g.save();g.translate(x,y);g.rotate((j-1)*.23);
+  const panel=j%2===0?'#ffa0ae':'#fbc26b';
+  josePath(g,[[joseM,-16,0],[joseQ,-12,-13,0,-13],[joseQ,12,-13,16,0],[joseQ,9,-4,6,0],[joseQ,0,-3,-6,0],[joseQ,-10,-4,-16,0],[joseZ]],panel,'#74355a',1.3);
+  josePath(g,[[joseM,0,-13],[joseQ,-5,-10,-6,0],[joseQ,0,-4,6,0],[joseQ,5,-10,0,-13],[joseZ]],'#fff9e4','#a6597a',.65);
+  josePath(g,[[joseM,0,-3],[joseL,0,12],[joseQ,3,16,6,12]],'','#703657',1.5);
+  if(!calm){
+   for(let k=0;k<3;k++){
+    const f=(age*2+.34*k+j*.12)%1;
+    joseOval(g,-7+7*k,4+f*32,2.8-f,2.4-f*.5,'#fff9ed');
+   }
+  }
+  g.restore();
+ }
+}
+
+</script><script>
+"use strict";
 const icons={
  cross:'<path fill="#911e3d" d="M5 1h10v4h4v11h-4v4H5v-4H1V5h4Z"/><path fill="#ff4255" d="M6 1h8v5h5v8h-5v5H6v-5H1V6h5Z"/><path fill="#fff8e8" d="M8 3h4v5h5v4h-5v5H8v-5H3V8h5Z"/>',
  play:'<path d="M3 1h3v2h3v2h3v2h3v2h3v3h-3v2h-3v2H9v2H6v2H3Z"/>',
@@ -4653,7 +4790,8 @@ function renderPanel(){
  else{
   let hint=slotSel!==-1?"Puesto elegido. <em>Elegí un médico.</em>":docSel!==-1?'Tocá un <em>+</em> para ubicar a '+docs[docSel].short+'.':S.towers.length>=maps[S.map].slots.length?"Mapa lleno. <em>Tocá un médico para mejorarlo.</em>":!S.towers.length?'Tocá un <em>+</em> y elegí un médico.':S.phase==='wave'?'Tocá un médico para <em>mejorarlo</em>.':'Sumá un médico o <em>mejorá</em> un puesto.';
   let extra=docSel!==-1?docs[docSel].job+' · '+docs[docSel].moves[0]:!S.towers.length?"Las curvas cubren dos tramos.":S.phase!=='wave'&&nextBoss()?'Jefe · '+bossName():S.phase!=='wave'&&futureEvent()!==-1?'Próxima · '+events[futureEvent()][0]:S.links.length?S.links.length+' combinaciones activas':S.resolved+' casos resueltos';
-  if(slotSel===-1&&docSel===-1&&S.towers.length>0&&S.phase==='prep'&&nextBoss()){hint='<em>Jefe</em> · '+bossName(); extra='Reforzá las curvas y reservá el café.'}
+  if(slotSel===-1&&docSel===-1&&S.phase==='prep'&&nextCrowd()>=0){const c=crowdThemes[nextCrowd()];hint='Próxima · '+c.title;extra=c.hint}
+ if(slotSel===-1&&docSel===-1&&S.towers.length>0&&S.phase==='prep'&&nextBoss()){hint='<em>Jefe</em> · '+bossName(); extra='Reforzá las curvas y reservá el café.'}
   get('roster').innerHTML=`<div class="pick"><div class="hint">${hint}<span>${extra}</span></div>
    <div id="grid">${docs.map((d,i)=>{
     const count=S.towers.filter(a=>a.id===i).length;
@@ -4742,6 +4880,9 @@ function hud(){
   go.title="Iniciar oleada"
  }
  get('wave-status').hidden=!wave;
+ const crowd=wave?crowdThemes[S.crowd]:null;
+ get('crowd-label').hidden=!crowd;
+ if(crowd){set('crowd-label',crowd.title);get('crowd-label').style.setProperty('--crowd',crowd.accent)}
  const consult=get('consult');
  set('consult',S.consultUsed?'Interconsulta utilizada':'Pedir interconsulta');
  consult.disabled=!!S.consultUsed||!wave;
@@ -4957,6 +5098,10 @@ eventsOut=(k,v,q,i,lv)=>{
    break;
  case 'line':{waitingLines.push(v);const t=S?.towers.find(t=>t.id===v.id);if(t)t.talking=2.5;break}
  case 'combo':banner('Combo · '+v,2300);break;
+ case 'arcane-pop':noise('power');break;
+ case 'crowdGroup':
+   if(q===0)banner(crowdThemes[v].title+' · ¡Llegó la primera bandada!',3500);
+   if(q<6)noise('tap');break;
  case 'launch':
    comicCue('launch',-1,1.7);
    get('event').hidden=true;noise('go');

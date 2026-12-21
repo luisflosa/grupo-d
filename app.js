@@ -287,7 +287,8 @@ function renderPanel(){
  else{
   let hint=slotSel!==-1?"Puesto elegido. <em>Elegí un médico.</em>":docSel!==-1?'Tocá un <em>+</em> para ubicar a '+docs[docSel].short+'.':S.towers.length>=maps[S.map].slots.length?"Mapa lleno. <em>Tocá un médico para mejorarlo.</em>":!S.towers.length?'Tocá un <em>+</em> y elegí un médico.':S.phase==='wave'?'Tocá un médico para <em>mejorarlo</em>.':'Sumá un médico o <em>mejorá</em> un puesto.';
   let extra=docSel!==-1?docs[docSel].job+' · '+docs[docSel].moves[0]:!S.towers.length?"Las curvas cubren dos tramos.":S.phase!=='wave'&&nextBoss()?'Jefe · '+bossName():S.phase!=='wave'&&futureEvent()!==-1?'Próxima · '+events[futureEvent()][0]:S.links.length?S.links.length+' combinaciones activas':S.resolved+' casos resueltos';
-  if(slotSel===-1&&docSel===-1&&S.towers.length>0&&S.phase==='prep'&&nextBoss()){hint='<em>Jefe</em> · '+bossName(); extra='Reforzá las curvas y reservá el café.'}
+  if(slotSel===-1&&docSel===-1&&S.phase==='prep'&&nextCrowd()>=0){const c=crowdThemes[nextCrowd()];hint='Próxima · '+c.title;extra=c.hint}
+ if(slotSel===-1&&docSel===-1&&S.towers.length>0&&S.phase==='prep'&&nextBoss()){hint='<em>Jefe</em> · '+bossName(); extra='Reforzá las curvas y reservá el café.'}
   get('roster').innerHTML=`<div class="pick"><div class="hint">${hint}<span>${extra}</span></div>
    <div id="grid">${docs.map((d,i)=>{
     const count=S.towers.filter(a=>a.id===i).length;
@@ -376,6 +377,9 @@ function hud(){
   go.title="Iniciar oleada"
  }
  get('wave-status').hidden=!wave;
+ const crowd=wave?crowdThemes[S.crowd]:null;
+ get('crowd-label').hidden=!crowd;
+ if(crowd){set('crowd-label',crowd.title);get('crowd-label').style.setProperty('--crowd',crowd.accent)}
  const consult=get('consult');
  set('consult',S.consultUsed?'Interconsulta utilizada':'Pedir interconsulta');
  consult.disabled=!!S.consultUsed||!wave;
@@ -591,6 +595,10 @@ eventsOut=(k,v,q,i,lv)=>{
    break;
  case 'line':{waitingLines.push(v);const t=S?.towers.find(t=>t.id===v.id);if(t)t.talking=2.5;break}
  case 'combo':banner('Combo · '+v,2300);break;
+ case 'arcane-pop':noise('power');break;
+ case 'crowdGroup':
+   if(q===0)banner(crowdThemes[v].title+' · ¡Llegó la primera bandada!',3500);
+   if(q<6)noise('tap');break;
  case 'launch':
    comicCue('launch',-1,1.7);
    get('event').hidden=true;noise('go');

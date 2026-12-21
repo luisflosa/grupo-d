@@ -508,6 +508,7 @@ function drawFrame(now,dt=0){
    if(t.lv>=6&&t.reload<=0)print(g,"★",x+22,y-46,"#ffdb39",20,"#493019");
    if(t.lv<TOP&&S.cash>=costUp(t))print(g,"+",x+(t.lv>=6?-23:22),y-45,"#ffef6b",20,"#162042");
  }
+ drawAreaSkills(g,now,calm);
  for(let p of [...S.enemies].sort((a,b)=>a.y-b.y)){
    const x=Math.round(p.x),y=Math.round(p.y),c=color(p.kind),boss=p.type===3;
    const h=boss?78:p.type===2?57:47,w=Math.floor(h*.8125);
@@ -520,6 +521,7 @@ function drawFrame(now,dt=0){
     oval(g,0,-49,14,20,'#c4c2d8','#4a4068');oval(g,-5,-50,2.4,2.4,'#151326');oval(g,5,-50,2.4,2.4,'#151326');oval(g,0,-39,2.5,3.5,'#33264a');
    }else if(!p.wardBoss||!wardBossArt(g,p,w,h,now,calm))livingPatient(g,p,w,h,now,calm);
    g.restore();
+   drawCrowdBadge(g,p,now,calm);
    if(p.slow||p.stun||S.freeze)oval(g,x,y-h*.3,w*.58,h*.56,'#54eaff49','#b8fffd');
    if(p.mark>0)print(g,'✚',x+w*.48,y-h*.62,'#fcfcf1',15,"#2157ac");
    const bar=boss?64:42;
