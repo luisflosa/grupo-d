@@ -637,6 +637,29 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('resize',()=>{if(!visibleGame)resetSky()});
 buildPoster();mainLabel();resetSky();soundInfo();syncQuality();requestAnimationFrame(loop);
-if("serviceWorker" in navigator&&location.protocol==="https:"){
- navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{})
+// An ordinary reload must never touch the game's saved data.
+let gdRegistration=null,gdUpdating=false;
+const gdCanUpdate=('serviceWorker' in navigator&&location.protocol==='https:');
+function gdRegister(){
+ if(!gdCanUpdate)return Promise.resolve(null);
+ return navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
+  .then(r=>{gdRegistration=r;return r}).catch(()=>null);
 }
+if(gdCanUpdate)gdRegister();
+window.refreshGrupoD=async function(){
+ if(gdUpdating)return;gdUpdating=true;
+ save();
+ const b=get('reload-game');
+ b.textContent='Actualizando…';b.disabled=true;
+ try{
+  const r=gdRegistration||(await Promise.race([gdRegister(),new Promise(ok=>setTimeout(()=>ok(null),2100))]));
+  if(r)await Promise.race([r.update().catch(()=>{}),new Promise(ok=>setTimeout(ok,1650))]);
+ }catch{}
+ window.location.reload();
+};
+window.addEventListener('pageshow',e=>{
+ if(e.persisted&&gdRegistration)gdRegistration.update().catch(()=>{});
+});
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&gdRegistration)gdRegistration.update().catch(()=>{});
+});
