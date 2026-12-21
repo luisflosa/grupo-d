@@ -34,7 +34,7 @@ function pixel(txt,gap=1){
  }
  return '<svg aria-hidden="true" viewBox="0 0 '+(x-gap)+' 7" style="overflow:visible" shape-rendering="crispEdges"><path fill="currentColor" d="'+d+'"/></svg>'
 }
-$('.tagline span').innerHTML=pixel("LA ÚLTIMA GUARDIA",1.5);
+$('.tagline span').textContent='LA ÚLTIMA GUARDIA';
 $('.tagline').setAttribute("aria-label","La última guardia");
 const m=get('modal'),content=get('content'),note=get('notice'),screenGame=get("game"),home=get('home');
 let docSel=-1,slotSel=-1,paused=false,visibleGame=false,kindModal='',saveOK=true,savedGame=null,installPrompt=null,currentBio=-1;
@@ -208,7 +208,7 @@ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installProm
 window.addEventListener('appinstalled',()=>{installPrompt=null;$('.install').hidden=true;closeDialog();toast('Grupo D instalado')});
 function mainLabel(){
  let lbl=get("playlabel"),a=savedGame?"CONTINUAR":"JUGAR";
- lbl.innerHTML=pixel(a);lbl.classList.toggle("resume",!!savedGame);
+ lbl.textContent=a;lbl.classList.toggle("resume",!!savedGame);
  lbl.parentNode.setAttribute("aria-label",savedGame?'Continuar':'Jugar');
 }
 function menu(){

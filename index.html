@@ -15,7 +15,7 @@
 <title>Grupo D · La última guardia</title>
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
-<link rel="preload" as="image" href="guardia.webp">
+<link rel="preload" as="image" href="guardia-hd.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -31,7 +31,7 @@
   </header>
   <section id="mainmenu">
     <div class="lockup">
-      <h1><img src="logo.svg" alt="Grupo D" draggable="false"></h1>
+      <h1 class="hd-title">Grupo <em>D</em></h1>
       <div class="tagline"><b></b><span>LA ÚLTIMA GUARDIA</span><b></b></div>
     </div>
     <div class="actions">
@@ -63,7 +63,7 @@
   <div class="playfield">
     <div id="left">
       <div id="board">
-        <canvas id="court" width="800" height="544" aria-label="Mapa de Emergencias"></canvas>
+        <canvas id="court" width="1600" height="1088" aria-label="Mapa de Emergencias"></canvas>
         <div id="targets" aria-label="Puestos de atención"></div>
         <div id="chat" hidden role="status"></div>
         <div id="event" hidden></div>
@@ -83,5 +83,5 @@
 <dialog id="modal" aria-labelledby="mTitle"><section class="panelbox"><div class="modtop"><h2 id="mTitle"></h2><button data-act="close" class="mini" aria-label="Cerrar" id="close"><i data-i="close"></i></button></div><div id="content"></div></section></dialog>
 <div id="notice" hidden role="status"></div>
 <noscript>Activá JavaScript para jugar.</noscript>
-<script src="data.js"></script><script src="engine.js"></script><script src="art.js"></script><script src="cinema.js"></script><script src="sequences.js"></script><script src="app.js"></script>
+<script src="data.js"></script><script src="engine.js"></script><script src="hd-sprites.js"></script><script src="art.js"></script><script src="hd-room.js"></script><script src="cinema.js"></script><script src="sequences.js"></script><script src="app.js"></script>
 </body></html>

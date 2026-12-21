@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 820" role="img" aria-label="Emergencias del San Juan de Dios bajo la lluvia">
+<defs>
+ <linearGradient id="sky" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#071025"/><stop offset=".64" stop-color="#254265"/><stop offset="1" stop-color="#3e6c83"/></linearGradient>
+ <linearGradient id="wall" x1="0%" y1="0%" x2="85%" y2="100%"><stop stop-color="#d7c3a0"/><stop offset=".57" stop-color="#a49e90"/><stop offset="1" stop-color="#516e7d"/></linearGradient>
+ <linearGradient id="glass" x1="0%" y1="0%" x2="80%" y2="100%"><stop stop-color="#fff3b4"/><stop offset=".59" stop-color="#de9b5d"/><stop offset="1" stop-color="#7b3d4c"/></linearGradient>
+ <linearGradient id="street" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#1b3148"/><stop offset=".51" stop-color="#102337"/><stop offset="1" stop-color="#070f24"/></linearGradient>
+ <linearGradient id="roof" x1="0%" y1="0%" x2="50%" y2="100%"><stop stop-color="#466d77"/><stop offset="1" stop-color="#13283f"/></linearGradient>
+ <radialGradient id="fog"><stop stop-color="#72d9da" stop-opacity=".48"/><stop offset="1" stop-color="#4fadc4" stop-opacity="0"/></radialGradient>
+ <radialGradient id="halo"><stop stop-color="#f7bc6e" stop-opacity=".6"/><stop offset="1" stop-color="#e78864" stop-opacity="0"/></radialGradient>
+ <filter id="soft" x="-.4" y="-.4" width="1.8" height="1.8"><feGaussianBlur stdDeviation="26"/></filter>
+ <g id="window">
+  <path d="M0 99V29a30 30 0 0 1 60 0v70z" fill="#334858" stroke="#e2ceb1" stroke-width="6"/>
+  <path d="M5 94V30a25 25 0 0 1 50 0v64z" fill="url(#glass)"/>
+  <path d="M30 6v89M7 36h46M7 62h46" stroke="#5a4c54" stroke-width="3"/>
+  <path d="M12 30A18 18 0 0 1 31 12" fill="none" stroke="#fff0cc" stroke-opacity=".66" stroke-width="2"/>
+  <path d="M-4 100h68" stroke="#68777d" stroke-width="5" stroke-linecap="round"/>
+ </g>
+ <g id="column"><path d="M0 0h19l-2 164H2z" fill="#b4b3a7"/><path d="M3 6h4l-1 151H4z" fill="#e2d8bf"/><path d="M-4 0h26v8H-4zm-2 160h30v10H-6z" fill="#6a8e92"/></g>
+ <g id="palm">
+  <path d="M1 238C-9 178 4 113 33 53" stroke="#0c2839" stroke-width="11" stroke-linecap="round" fill="none"/>
+  <path d="M29 56C12 20-22 17-50 24 6-10 31 18 34 53M35 55C48 15 90 11 114 32 70 8 55 29 35 55M34 54C51 42 100 53 103 92 78 62 61 61 34 54M33 58C9 48-27 69-34 105-5 74 13 67 33 58M34 54C30 33 43 5 68-1 41-1 34 25 34 54" fill="#103444" stroke="#345969" stroke-width="1.5"/>
+ </g>
+ <pattern id="lines" width="120" height="92" patternUnits="userSpaceOnUse"><path d="m35 5-18 30m62 7L66 66m53-7-18 31M10 65l-8 15" stroke="#a8d9e7" stroke-width="1.1" opacity=".16" stroke-linecap="round"/></pattern>
+</defs>
+<rect width="1440" height="820" fill="url(#sky)"/>
+<circle cx="1120" cy="125" r="260" fill="url(#fog)" opacity=".45"/>
+<circle cx="1180" cy="125" r="58" fill="#f3e4b0" opacity=".19" filter="url(#soft)"/><circle cx="1180" cy="125" r="34" fill="#f1e3b5"/><circle cx="1192" cy="118" r="32" fill="#1b3653"/>
+<path d="M0 441Q105 346 235 417T456 419q130-137 257-43 186-125 364-6 195-99 363-34v219H0z" fill="#1a354d"/>
+<path d="M0 484q157-110 330-29 140 40 235-31 228-33 373 18 255-70 502 33v104H0z" fill="#132c40"/>
+<rect y="578" width="1440" height="242" fill="url(#street)"/>
+<ellipse cx="1050" cy="657" rx="532" ry="122" fill="url(#fog)" opacity=".64"/>
+<ellipse cx="1048" cy="592" rx="490" ry="145" fill="url(#halo)" opacity=".46"/>
+<g opacity=".58" fill="none" stroke-linecap="round">
+ <path d="M559 650h155m17 6h170m-35 32h221m114-25h189M681 728h418m49-22h244M480 753h322m210 21h295" stroke="#5ac4c8" stroke-width="2"/>
+ <path d="M666 642h222m152 25h204m-498 25h114m257 30h177m-428 35h133" stroke="#e6a168" stroke-width="2"/>
+ <path d="M671 626h573m-701 32h647m-652 94h819" stroke="#a7d8e1" stroke-width="1" opacity=".4"/>
+</g>
+<g>
+ <path d="M522 571V334l159-50h594l165 43v244z" fill="#071b2f" opacity=".69"/>
+ <path d="M525 560V324l156-47 0 294zm754-285 161 54v238h-161z" fill="#506b7c" stroke="#577b89" stroke-width="4"/>
+ <path d="M673 568V272h609v294z" fill="url(#wall)" stroke="#728b89" stroke-width="5"/>
+ <path d="M519 323l155-51v26l-154 44zm756-53 165 56v21l-163-50z" fill="#183348" stroke="#5d837e" stroke-width="4"/>
+ <path d="M664 293v-26h623v28z" fill="url(#roof)" stroke="#7a9890" stroke-width="5"/>
+ <path d="M841 274v-40l53-21 40-43 45-24 48 22 48 45 49 22v41z" fill="url(#wall)" stroke="#446970" stroke-width="8"/>
+ <path d="M828 238l64-22 40-43 47-26 49 25 44 43 63 22" fill="none" stroke="#b8cab6" stroke-width="5"/>
+ <circle cx="979" cy="218" r="23" fill="#21445a" stroke="#c4d5c6" stroke-width="4"/>
+ <path d="M979 205v26m-13-13h26" stroke="#a6dcda" stroke-width="4" stroke-linecap="round"/>
+ <path d="M983 143v-42" stroke="#9bbdc8" stroke-width="3"/>
+ <path d="M984 104q26-10 51 3v30q-25-13-51-4z" fill="#f3eee6"/>
+ <path d="M984 104q26-10 51 3v5q-25-13-51-3zm0 24q26-10 51 3v6q-25-13-51-4z" fill="#24446e"/>
+ <path d="M984 113q26-10 51 3v10q-25-13-51-4z" fill="#ba3651"/>
+ <g>
+  <use href="#window" x="703" y="314"/><use href="#window" x="799" y="314"/><use href="#window" x="1091" y="314"/><use href="#window" x="1190" y="314"/>
+  <use href="#window" transform="translate(558 351) scale(.66 .83)"/><use href="#window" transform="translate(616 333) scale(.66 .83)"/><use href="#window" transform="translate(1313 341) scale(.68 .9)"/><use href="#window" transform="translate(1377 358) scale(.68 .83)"/>
+  <use href="#column" x="679" y="306"/><use href="#column" x="772" y="306"/><use href="#column" x="866" y="306"/><use href="#column" x="1063" y="306"/><use href="#column" x="1160" y="306"/><use href="#column" x="1255" y="306"/>
+ </g>
+ <path d="M532 454l131-28h626l151 30v19l-152-25H663l-131 27z" fill="url(#roof)"/>
+ <path d="M898 555v-92a80 80 0 0 1 160 0v94z" fill="#173043" stroke="#7db6b7" stroke-width="8"/>
+ <path d="M911 554v-84a67 67 0 0 1 134 0v85z" fill="url(#glass)" opacity=".9"/>
+ <path d="M978 410v149m-59-48h121m-94-65v108m66-106v107" stroke="#695a66" stroke-width="4"/>
+ <path d="M852 555h247v15H853zm-25 16h299v12H827zm-17 14h334v9H810z" fill="#859c9c" stroke="#274559" stroke-width="2"/>
+ <rect x="881" y="431" width="193" height="34" rx="9" fill="#345166" stroke="#8ad2ce" stroke-width="2"/>
+ <path d="M899 441v14m-7-7h14" stroke="#f0ffed" stroke-width="3" stroke-linecap="round"/>
+ <text x="915" y="453" fill="#def7ec" font-family="system-ui,sans-serif" font-size="16" font-weight="800" letter-spacing="1.7">EMERGENCIAS</text>
+</g>
+<g opacity=".95"><use href="#palm" transform="translate(518 391) scale(.84)"/><use href="#palm" transform="translate(1391 391) scale(-1.04 1.04)"/></g>
+<path d="M577 620c165-19 223-14 326-26 219-27 295 4 493-12" fill="none" stroke="#e5c994" opacity=".13" stroke-width="38" filter="url(#soft)"/>
+<rect width="1440" height="820" fill="url(#lines)"/>
+</svg>

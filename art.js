@@ -71,10 +71,10 @@ function sprite(n,patient=false,pose=0,rank=1){
 }
 const SCache=new Map();
 function getSprite(n,p=false,pose=0,rank=1){
- let k=[n,p,pose,rank].join(':');if(!SCache.has(k))SCache.set(k,sprite(n,p,pose,rank));return SCache.get(k)
+ let k=[n,p,pose,rank].join(':');if(!SCache.has(k))SCache.set(k,hdSprite(n,p,pose,rank));return SCache.get(k)
 }
 const avatars=docs.map((d,i)=>{
- const a=CV(80,72),g=a.getContext('2d');g.imageSmoothingEnabled=false;
+ const a=CV(80,72),g=a.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
  if(i===3){g.drawImage(getSprite(4),-8,0,62,76);g.drawImage(getSprite(6),27,5,62,76)}
  else g.drawImage(getSprite(d.sprite),-5,-2,91,112);
  return a.toDataURL()
@@ -187,7 +187,7 @@ function roomArt(mi){
  return cv
 }
 const gameCanvas=get("court"),ctx=gameCanvas.getContext("2d"),rooms=[],fx=[];
-ctx.imageSmoothingEnabled=false;
+ctx.setTransform(2,0,0,2,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium';
 function effects(kind,x,y,c,text="",x2=0,y2=0,id=0,dur=.65){
  fx.push({kind,x,y,c,text,x2,y2,id,dur,age:0});
  if(fx.length>145)fx.shift()
@@ -446,8 +446,8 @@ function artNewFx(g,o,k){
 
 function drawFrame(now,dt=0){
  const g=ctx,m=maps[S.map];
- if(!rooms[S.map])rooms[S.map]=roomArt(S.map);
- g.drawImage(rooms[S.map],0,0);
+ if(!rooms[S.map])rooms[S.map]=hdRoom(S.map);
+ g.drawImage(rooms[S.map],0,0,800,544);
  artAtmosphere(g,now);
  cinemaAmbience(g,now,S.map,S.level);
  // Illuminated entrance and clock
@@ -469,12 +469,9 @@ function drawFrame(now,dt=0){
    const t=S.towers.find(a=>a.slot===j);let [x,y]=m.slots[j];
    const active=slotSel===j,cc=active?"#ffdf46":t?color(t.id):docSel>=0?"#53ffde":"#bcebf6";
    if(!t&&!show)continue;
-   oval(g,x,y+12,34,18,"#0c244576");oval(g,x,y+6,31,19,"#183155","#133456");oval(g,x,y,31,19,cc,"#162e52");oval(g,x,y,26,15,active?'#ba7635':t?'#294d68':'#3b6886');
-   if(active||(!t&&docSel>=0)){g.setLineDash([7,5]);g.lineDashOffset=-now*20;oval(g,x,y,38,25,'#fff2',cc);g.setLineDash([])}
-   if(!t){
-    y-=Math.round(Math.sin(now*3+j)*2);
-    rect(g,x-5,y-15,10,28,'#16274f');rect(g,x-14,y-6,28,10,'#16274f');rect(g,x-4,y-15,8,25,cc);rect(g,x-13,y-7,26,8,cc);continue;
-   }
+   hdStand(g,x,y,t,cc,active,now,j);
+   if(active||(!t&&docSel>=0)){g.setLineDash([6,5]);g.lineDashOffset=-now*14;oval(g,x,y,37,24,'#fff0',cc);g.setLineDash([])}
+   if(!t)continue;
    artMountain(g,x,y,t,now);
    const d=docs[t.id],pose=t.blink>0?3:0,bob=Math.round(Math.sin(now*3+j)*1.5);
    if(t.lv>=5)for(let q=0;q<5;q++){let phase=(now*.35+q/5)%1;rect(g,x+Math.sin(q*14+phase)*30,y-4-phase*66,4,5,t.lv>=6?'#ffdb57':d.c)}
