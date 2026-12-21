@@ -313,9 +313,8 @@ function info(t){
  get("roster").innerHTML=`<div class="info ${t.lv===3?"split":""}" style="--tcolor:${d.c}">
  <div class="infohead">${avatar(t.id)}<div><strong>${d.short} · Niv. ${t.lv}</strong><small>${d.job} · Puesto ${t.slot+1}</small></div><button class="mini" data-act="deselect" aria-label="Volver al equipo">${icon('close')}</button></div>
  <div class="tierbar" aria-label="Nivel ${t.lv} de ${TOP}">${Array.from({length:TOP},(_,i)=>`<span class="${i>=t.lv?'':i<5?'earned':'legend'}"></span>`).join("")}</div>
- <h3>${ability(t)}</h3>
- <p class="infocopy">${t.lv===3?'Elegí una ruta para el resto de la guardia.':t.lv>=6?d.effect+' <b class="goldtext">'+(t.lv===TOP?'Nivel máximo · ':'')+'Recarga de '+recharge(t.lv)+' s.</b>':t.lv>3?d.branches[t.path][2]:d.desc}</p>
  ${options}
+ <details class="post-details"><summary>${ability(t)} · detalles</summary><p class="infocopy">${t.lv===3?'Elegí una ruta para el resto de la guardia.':t.lv>=6?d.effect+' <b class="goldtext">'+(t.lv===TOP?'Nivel máximo · ':'')+'Recarga de '+recharge(t.lv)+' s.</b>':t.lv>3?d.branches[t.path][2]:d.desc}</p></details>
  <button class="micro" data-act="sell"><span>Retirar puesto</span><span>+${refund(t)} monedas</span></button>
  ${linked.length?'<div class="linktext">✦ '+linked.join(' · ')+'</div>':''}
  <small class="dim">Alcance ${Math.round(t.range)} · <span id="shots">${t.shots}</span> atenciones</small></div>`
@@ -347,7 +346,8 @@ function hud(){
  for(const b of get('speeds').querySelectorAll('button'))b.setAttribute('aria-pressed',Number(b.dataset.val)===profile.speed);
  const auto=get('autowaves');
  auto.setAttribute('aria-pressed',profile.autoWaves);
- set('autowaves','Oleadas automáticas: '+(profile.autoWaves?'ON':'OFF'));
+ set('autowaves','Auto: '+(profile.autoWaves?'ON':'OFF'));
+ auto.setAttribute('aria-label','Oleadas automáticas: '+(profile.autoWaves?'activadas':'desactivadas'));
  set('countdown',autoDisplay>0?'Siguiente oleada en '+autoDisplay+' s':'');
  get('countdown').hidden=autoDisplay<=0;
  const go=get('go'),wave=S.phase==='wave';
@@ -365,7 +365,7 @@ function hud(){
  if(wave){
   const n=S.count-S.queue.length-S.enemies.length;
   const pending=S.enemies.length+S.queue.length;
-  set('go',!pending?'Cerrando la oleada · Pausar':'En atención · '+pending+' pendientes');
+  set('go',!pending?'Cerrando · Pausar':'Pausar · '+pending+' pendientes');
   const timeRatio=S.waveWindow?Math.min(.985,(S.waveClock||0)/S.waveWindow):0;
   const fraction=Math.min(99,Math.floor(100*Math.max(n/S.count*.95,timeRatio*.90)));
   go.title='Pausar guardia';go.style.setProperty('--n',fraction+'%');
@@ -382,7 +382,8 @@ function hud(){
  if(crowd){set('crowd-label',crowd.title);get('crowd-label').style.setProperty('--crowd',crowd.accent)}
  const consult=get('consult');
  const left=consultLeft();
- set('consult',left?'Interconsultas · '+left:'Sin interconsultas');
+ set('consult',left?'Interconsulta '+left:'Interconsulta 0');
+ consult.setAttribute('aria-label',left?'Pedir interconsulta, '+left+' disponibles':'Sin interconsultas disponibles');
  consult.disabled=!left||!wave;
  const offer=wave&&S.marOffer>0;
  const active=!!(S.mariana?.remaining>0);

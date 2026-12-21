@@ -99,7 +99,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="grupo-d-release" content="arcade-16">
+<meta name="grupo-d-release" content="arcade-17">
 <meta name="theme-color" content="#081638"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Grupo D">
@@ -541,6 +541,83 @@ img.face{image-rendering:auto}
 
 #crowd-label {padding:6px 9px;border:1px solid var(--crowd,#f8b6ed);border-radius:9px;background:#302546;color:var(--crowd,#f8b6ed);font-size:.78rem;font-weight:850;line-height:1.16;text-align:center}
 
+/* A single, viewport-sized play surface. Only the roster can scroll. */
+body:has(#game:not([hidden])){overflow:hidden}
+#game{
+ height:100vh;height:100dvh;min-height:0;overflow:hidden;
+ --edge-x:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px),7px);
+ --side:clamp(262px,23vw,322px);
+ --turn-gap:12px;--hud-height:46px;
+ --room:calc(100dvh - var(--top) - var(--bottom) - 11px - var(--hud-height) - var(--turn-gap));
+ --board:min(calc(var(--room)*1.4705),calc(100vw - 2*var(--edge-x) - var(--side) - var(--turn-gap)));
+ --full:calc(var(--board) + var(--turn-gap) + var(--side));
+ gap:var(--turn-gap);padding:calc(var(--top) + 5px) var(--edge-x) calc(var(--bottom) + 6px);
+}
+#game .hud{height:var(--hud-height);flex:0 0 var(--hud-height);padding-inline:2px;gap:8px;min-width:0}
+#game .playfield{gap:var(--turn-gap);padding:0;min-height:0;max-height:var(--room)}
+#game #board{border-radius:12px;box-shadow:0 0 0 2px #91c3ca,0 10px 22px #02091e90}
+#game #panel{gap:6px;padding:7px;min-width:0;min-height:0;max-height:var(--room);box-shadow:none}
+#game #roster{min-height:0;min-width:0;overscroll-behavior:contain;scroll-padding:4px}
+#game .shift-status{display:grid;gap:2px;flex:0 0 auto;min-width:0}
+#game .shift-status:not(:has(> :not([hidden]))){display:none}
+#game #wave-status{display:flex;padding:0;min-height:15px;gap:6px;margin:0}
+#game #wave-status small{font-size:.65rem;white-space:nowrap}
+#game #crowd-label{padding:2px 4px;font-size:.67rem}
+#game #ward-boss{min-height:15px}
+.command-dock{display:grid;gap:6px;flex:0 0 auto;min-width:0}
+.command-dock .support-row{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1.5fr);gap:5px;min-width:0}
+.command-dock #powers{gap:4px}
+.command-dock #powers button,.command-dock #consult{min-height:44px;font-size:clamp(.62rem,2.1vw,.78rem);margin:0;line-height:1.06;gap:3px;padding:2px;min-width:0;overflow-wrap:anywhere}
+.command-dock #powers button i svg{width:1.1em;height:1.1em}
+.command-dock .wavecontrols{display:grid;grid-template-columns:auto minmax(0,1fr);margin:0;gap:5px;align-items:stretch}
+.command-dock #autowaves,.command-dock #go{min-height:44px;margin:0;padding:4px 7px;font-size:clamp(.7rem,2.4vw,.97rem);min-width:0}
+.command-dock #countdown{position:absolute;z-index:5;right:4px;bottom:calc(100% + 6px);margin:0;background:#0b203b;color:#fff1ae;padding:4px 8px;border:1px solid #b79849;border-radius:6px;pointer-events:none}
+.post-details{font-size:.76rem;color:#bedaeb}
+.post-details summary{cursor:pointer;min-height:32px;padding:7px 2px}
+.post-details .infocopy{padding:0 3px 4px}
+#game .info .up{min-height:44px}
+@media(orientation:portrait),(max-width:800px) and (min-height:561px){
+ #game{--turn-gap:6px;--hud-height:45px;--full:100%;padding-inline:var(--edge-x);justify-content:start}
+ #game .hud{gap:5px}
+ #game .hud .mini{min-width:30px;min-height:42px}
+ #game .hud .speedgroup .mini{min-width:31px;padding-inline:3px}
+ #game .meters{gap:5px;margin:0}
+ #game #stage{font-size:clamp(.66rem,2.35vw,.9rem)}
+ #game .playfield{width:100%;height:var(--room);flex:1;align-items:stretch}
+ #game #left{flex:0 0 auto;width:100%}
+ #game #board{height:min(78vw,calc(var(--room) - 206px));min-height:139px;aspect-ratio:auto}
+ #game #panel{width:100%;height:auto;flex:1 1 0}
+ #game .pick{min-height:0;gap:4px}
+ #game .hint{font-size:.72rem}
+ #game .hint span{display:none}
+ #game #grid{gap:4px;padding:1px 1px 3px;grid-template-rows:repeat(2,minmax(44px,auto))}
+ #game .pickbtn{min-height:48px;padding:2px;line-height:1.04}
+ #game .pickbtn .face{width:25%;min-width:19px;max-width:31px}
+ #game .pickbtn .role{display:none}
+ #game .pickbtn small,#game .pickbtn strong{font-size:clamp(.63rem,2.75vw,.78rem)}
+ #game .infohead{margin-bottom:3px}
+ #game .infohead .face{max-width:34px}
+ #game .tierbar{margin-bottom:5px}
+ #game .ward-props button{min-width:36px;min-height:36px}
+}
+@media(orientation:portrait) and (max-height:660px){
+ #game .pickbtn .face{display:none}
+ #game .pickbtn{min-height:44px}
+ #game #panel{padding:5px;gap:4px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #game{--turn-gap:8px;--hud-height:37px;--side:clamp(210px,31vw,286px)}
+ #game .playfield{align-items:stretch}
+ #game #panel{padding:5px;gap:4px}
+ #game .command-dock{gap:4px}
+ #game .pickbtn .face{display:none}
+}
+@media(orientation:portrait) and (max-height:610px){
+ #game #board{height:min(78vw,calc(var(--room) - 235px))}
+ #game .pick .hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #game .pick{gap:2px}
+}
+
 </style>
 </head>
 <body>
@@ -619,16 +696,22 @@ img.face{image-rendering:auto}
     </div>
     <aside id="panel">
       <div id="roster"></div>
-      <div id="powers"></div>
-      <button id="consult" data-act="consult" type="button" disabled>Pedir interconsulta</button>
-      <div class="wavecontrols">
-        <button id="autowaves" data-act="auto" aria-pressed="false">Oleadas automáticas: OFF</button>
-        <span id="countdown" role="status" hidden></span>
+      <div class="shift-status">
+        <div id="ward-boss" hidden><span id="ward-boss-label"></span><progress id="ward-boss-bar" max="100" aria-label="Atención pendiente del jefe"></progress></div>
+        <div id="crowd-label" hidden></div>
+        <div id="wave-status" hidden><progress id="wave-progress" aria-label="Progreso de la oleada" max="100"></progress><small id="pending-patients"></small></div>
       </div>
-      <div id="ward-boss" hidden><span id="ward-boss-label"></span><progress id="ward-boss-bar" max="100" aria-label="Atención pendiente del jefe"></progress></div>
-      <div id="crowd-label" hidden></div>
-      <div id="wave-status" hidden><progress id="wave-progress" aria-label="Progreso de la oleada" max="100"></progress><small id="pending-patients"></small></div>
-      <button class="gold" id="go" data-act="wave"></button>
+      <div class="command-dock" aria-label="Controles de partida">
+        <div class="support-row">
+          <div id="powers"></div>
+          <button id="consult" data-act="consult" type="button" disabled>Interconsulta</button>
+        </div>
+        <div class="wavecontrols">
+          <button id="autowaves" data-act="auto" aria-pressed="false">Auto: OFF</button>
+          <button class="gold" id="go" data-act="wave"></button>
+          <span id="countdown" role="status" hidden></span>
+        </div>
+      </div>
     </aside>
   </div>
 </section>
@@ -4923,9 +5006,8 @@ function info(t){
  get("roster").innerHTML=`<div class="info ${t.lv===3?"split":""}" style="--tcolor:${d.c}">
  <div class="infohead">${avatar(t.id)}<div><strong>${d.short} · Niv. ${t.lv}</strong><small>${d.job} · Puesto ${t.slot+1}</small></div><button class="mini" data-act="deselect" aria-label="Volver al equipo">${icon('close')}</button></div>
  <div class="tierbar" aria-label="Nivel ${t.lv} de ${TOP}">${Array.from({length:TOP},(_,i)=>`<span class="${i>=t.lv?'':i<5?'earned':'legend'}"></span>`).join("")}</div>
- <h3>${ability(t)}</h3>
- <p class="infocopy">${t.lv===3?'Elegí una ruta para el resto de la guardia.':t.lv>=6?d.effect+' <b class="goldtext">'+(t.lv===TOP?'Nivel máximo · ':'')+'Recarga de '+recharge(t.lv)+' s.</b>':t.lv>3?d.branches[t.path][2]:d.desc}</p>
  ${options}
+ <details class="post-details"><summary>${ability(t)} · detalles</summary><p class="infocopy">${t.lv===3?'Elegí una ruta para el resto de la guardia.':t.lv>=6?d.effect+' <b class="goldtext">'+(t.lv===TOP?'Nivel máximo · ':'')+'Recarga de '+recharge(t.lv)+' s.</b>':t.lv>3?d.branches[t.path][2]:d.desc}</p></details>
  <button class="micro" data-act="sell"><span>Retirar puesto</span><span>+${refund(t)} monedas</span></button>
  ${linked.length?'<div class="linktext">✦ '+linked.join(' · ')+'</div>':''}
  <small class="dim">Alcance ${Math.round(t.range)} · <span id="shots">${t.shots}</span> atenciones</small></div>`
@@ -4957,7 +5039,8 @@ function hud(){
  for(const b of get('speeds').querySelectorAll('button'))b.setAttribute('aria-pressed',Number(b.dataset.val)===profile.speed);
  const auto=get('autowaves');
  auto.setAttribute('aria-pressed',profile.autoWaves);
- set('autowaves','Oleadas automáticas: '+(profile.autoWaves?'ON':'OFF'));
+ set('autowaves','Auto: '+(profile.autoWaves?'ON':'OFF'));
+ auto.setAttribute('aria-label','Oleadas automáticas: '+(profile.autoWaves?'activadas':'desactivadas'));
  set('countdown',autoDisplay>0?'Siguiente oleada en '+autoDisplay+' s':'');
  get('countdown').hidden=autoDisplay<=0;
  const go=get('go'),wave=S.phase==='wave';
@@ -4975,7 +5058,7 @@ function hud(){
  if(wave){
   const n=S.count-S.queue.length-S.enemies.length;
   const pending=S.enemies.length+S.queue.length;
-  set('go',!pending?'Cerrando la oleada · Pausar':'En atención · '+pending+' pendientes');
+  set('go',!pending?'Cerrando · Pausar':'Pausar · '+pending+' pendientes');
   const timeRatio=S.waveWindow?Math.min(.985,(S.waveClock||0)/S.waveWindow):0;
   const fraction=Math.min(99,Math.floor(100*Math.max(n/S.count*.95,timeRatio*.90)));
   go.title='Pausar guardia';go.style.setProperty('--n',fraction+'%');
@@ -4992,7 +5075,8 @@ function hud(){
  if(crowd){set('crowd-label',crowd.title);get('crowd-label').style.setProperty('--crowd',crowd.accent)}
  const consult=get('consult');
  const left=consultLeft();
- set('consult',left?'Interconsultas · '+left:'Sin interconsultas');
+ set('consult',left?'Interconsulta '+left:'Interconsulta 0');
+ consult.setAttribute('aria-label',left?'Pedir interconsulta, '+left+' disponibles':'Sin interconsultas disponibles');
  consult.disabled=!left||!wave;
  const offer=wave&&S.marOffer>0;
  const active=!!(S.mariana?.remaining>0);
