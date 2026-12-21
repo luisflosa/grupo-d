@@ -21,10 +21,10 @@ const livingPatientArt=(()=>{
   if(smile)path(g,[[x+2,y+3.6],[x+4,y+5.8,x+6,y+3.5]],'#713d47',1);
   else path(g,[[x+3,y+4],[x+5,y+4.1]],'#713d47',.8);
  }
- function person(g,n,col,f,mode,ok,blink){
+ function person(g,n,col,f,mode,ok,blink,prop=null,gesture=0){
   const run=mode==='run',assist=mode==='limp', push=mode==='push', heel=Math.sin(f);
-  const stride=run?10:assist?4:6,bob=Math.abs(heel)*(run?3:assist?1.3:1.9);
-  g.save(); g.translate(0,-bob);g.transform(1,0,run?-.13:push?-.11:0,1,0,0);
+  const stride=run?13:assist?4.6:8,bob=Math.abs(heel)*(run?5:assist?2:3);
+  g.save(); g.translate(0,-bob);g.transform(1,0,run?-.19:push?-.11:(!assist?heel*.065:0),1,0,0);
   for(const j of [-1,1]){
    const a=heel*j*(assist&&j===1?.46:1),x=j*2.4, lift=Math.max(a,0)*(run?6:4);
    const kx=x+a*stride*.6,fx=x+a*stride,fy=-1-lift;
@@ -40,7 +40,24 @@ const livingPatientArt=(()=>{
   const elbow=push?11:assist?7:2-heel*5;
   path(g,[[5,-31],[elbow,-25],[push?18:assist?11:elbow+4,push?-23:-22]],col,5.3);
   el(g,push?18:assist?11:elbow+4,push?-23:-22,2.3,2.3,S[n]);
-  head(g,1,-43,n,ok,blink);g.restore();
+  head(g,1,-43,n,ok,blink);
+  if(prop==='magapa'){
+   g.save();g.translate(9,-25-gesture*8);g.rotate(gesture*.26-.1);
+   box(g,-1,-6,20,13,2,I);box(g,0,-5,18,11,2,'#fff3ca');
+   path(g,[[2,-4],[7,5],[11,-4],[15,4]],'#d79e59',1.35);
+   path(g,[[3,-1],[7,-3],[10,2],[15,0]],'#2d8a79',1.4);
+   el(g,12,1,1.4,1.4,'#dc586f');g.restore();
+   if(gesture>.7){path(g,[[-3,-46],[-10,-51],[-7,-57]],col,4);el(g,-7,-57,2.4,2.3,S[n])}
+  }else if(prop==='ndm'||prop==='shield'){
+   g.save();g.translate(10,-21+gesture*3);g.rotate(-.13+gesture*.22);
+   box(g,-2,-10,16,20,2,I);box(g,0,-8,12,16,2,prop==='ndm'?'#ab8ae6':'#71b8da');
+   box(g,3,-11,6,4,1,'#dfefe8');
+   for(let j=0;j<3;j++)path(g,[[2,-3+j*3],[10,-3+j*3]],WHITE,.85);
+   g.restore();
+  }else if(run&&Math.abs(heel)>.50){
+   for(let j=0;j<2;j++)path(g,[[-10-j*2,-5-j*4],[-21-j*4,-5-j*4]],'#ffdda48c',1.7);
+  }
+  g.restore();
  }
  function seat(g,n,col,f,ok,blink){
   path(g,[[-15,-33],[-13,-10],[10,-10],[20,-2]],I,5);
@@ -49,7 +66,9 @@ const livingPatientArt=(()=>{
   path(g,[[-9,-14],[10,-13],[18,-3]],'#496783',6);
   path(g,[[17,-3],[22,-3]],WHITE,3);
   wheel(g,-9,-4,10,f);wheel(g,17,1,4.8,f*1.4);
-  const a=f-1.2;path(g,[[1,-27],[1+4*Math.cos(a),-19+3*Math.sin(a)],[2+5*Math.cos(a),-12+4*Math.sin(a)]],col,4.3);
+  const a=f-1.2;
+  if(ok&&Math.cos(f*.9)>.6){path(g,[[1,-27],[9,-30],[11,-39]],col,4.3);el(g,11,-39,2.5,2.5,S[n]);}
+  else path(g,[[1,-27],[1+4*Math.cos(a),-19+3*Math.sin(a)],[2+5*Math.cos(a),-12+4*Math.sin(a)]],col,4.3);
   el(g,2+5*Math.cos(a),-12+4*Math.sin(a),2.1,2.1,S[n]);
  }
  function bed(g,n,col,f,ok,blink,boss,t,reduced){
@@ -75,12 +94,23 @@ const livingPatientArt=(()=>{
   const n=(((p.kind|0)+((p.alt|0)*3))%7+7)%7,type=p.type|0,alt=p.alt|0,d=Number(p.d)||0,i=p.i|0;
   const f=reduced?0:d*(type===1?.23:.16)+i*.78, t=now||0;
   const blink=!reduced&&(t+i*1.786)%5.13>5,ok=(p.mark||0)>0||(p.flash||0)>.025;
-  const col=C[n],size=type===3?1.3:type===2?1.03:.98, wake=Math.min(1,(p.flash||0)*5);
+  const role=patientRole(p),motion=(p.motion||0)+(i%5)*.27;
+  const col=role==='magapa'?'#238c7d':role==='ndm'?'#8c66c9':C[n];
+  const size=type===3?1.3:type===2?1.10:role==='magapa'||role==='ndm'?1.07:1.02,wake=Math.min(1,(p.flash||0)*5);
+  const gesture=reduced?0:role==='magapa'&&motion%5.8<.65?1:Math.sin(f)*.2;
   g.save();g.scale(size,size);
+  if(!reduced){
+   const sway=type>=2?Math.sin(f*.6)*1.15:Math.sin(f*.52+i)*(role==='runner'?3:1.45);
+   g.translate(sway,0);
+   if(p.confused>0)g.rotate(Math.sin(t*14+i)*.12);
+  }
   if(wake&&!reduced){g.translate(Math.sin(t*32+i)*wake*1.4,-wake*1.5);el(g,0,-25,20,24,'#bdffec30')}
   if(type===3||(type===2&&alt===3))bed(g,n,col,f,ok,blink,type===3,t,reduced);
   else if(type===2)seat(g,n,col,f,ok,blink);
-  else person(g,n,col,f,type===1?'run':alt>=2?'limp':'walk',ok,blink);
+  else {
+   const mode=role==='runner'?(motion%4.2<1.55?'run':'walk'):type===1?'run':alt>=2&&role!=='magapa'?'limp':'walk';
+   person(g,n,col,f,mode,ok,blink,role,gesture);
+  }
   if(wake)el(g,12,-45,2.5,2.5,'#ccfff3');
   g.restore();
  }

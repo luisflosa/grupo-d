@@ -24,7 +24,7 @@ function wardBossLabel(p){
  return p?.wardBossName||wardBossEntry(S.level,S.infinite).name;
 }
 function wardBossCamillas(p){
- return p?.nunBoss?1:p?.type===3?((p.wardBoss&&!S.infinite)?Math.min(4,2+Math.floor((S.level+1)/8)):4):p?.type===2?2:1;
+ return p?.nunBoss?1:p?.type===3?((p.wardBoss&&!S.infinite)?Math.min(4,2+Math.floor((S.level+1)/8)):4):p?.type===2&&p?.role!=='convoy'?2:1;
 }
 function wardBossMove(p,dt){
  if(!p.wardBoss)return 1;

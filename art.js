@@ -533,7 +533,16 @@ function drawFrame(now,dt=0){
    if(p.mark>0)print(g,'✚',x+w*.48,y-h*.62,'#fcfcf1',15,"#2157ac");
    const bar=boss?64:42;
    rect(g,x-bar/2-2,y-h-4,bar+4,10,'#091d3b');rect(g,x-bar/2,y-h-2,Math.max(1,Math.floor(bar*p.hp/p.max)),6,p.hp/p.max<.2?"#ff797d":c);
-   if(boss||p.shield)print(g,boss?'★':'?',x,y-h-8,'#ffdf47',20,"#182549");
+   if(boss)print(g,'★',x,y-h-8,'#ffdf47',20,"#182549");
+   else {
+    const role=patientRole(p),tag=patientCards[role];
+    if(tag&&role!=='crowd'&&(role!=='shield'||p.shield)){
+     const name=role==='magapa'?'Magapa':role==='ndm'?'NDM':tag.tag;
+     const ww=name.length>1?55:18,bx=Math.min(791-ww/2,Math.max(7+ww/2,x));
+     hdBox(g,bx-ww/2,y-h-23,ww,17,5,'#172943ec',tag.color,1.1);
+     print(g,name,bx,y-h-10,tag.color,name.length>1?11:15,'#172130');
+    }
+   }
  }
  guardiaDraw(g,now,calm);
  if(S.jose)drawJose(g,S.jose,now,calm);

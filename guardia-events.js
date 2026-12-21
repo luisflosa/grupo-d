@@ -71,7 +71,7 @@ function guardiaAddPatients(scene) {
   for (let j=0;j<GUARDIA_PATIENTS;j++) {
     const p = scene.templates[j%scene.templates.length];
     const i = nextIndex++;
-    S.queue.push({...p, i, crowd:undefined,crowdGroup:undefined,crowdAt:undefined,hp:p.max, d:0, slow:0, mark:0, stun:0, flash:0, dir:1,
+    S.queue.push({...p, i, role:undefined,bonus:undefined,motion:0,confused:0,confuseLock:0,crowd:undefined,crowdGroup:undefined,crowdAt:undefined,hp:p.max, d:0, slow:0, mark:0, stun:0, flash:0, dir:1,
       alt:i%4, revive:false});
   }
   S.count+=GUARDIA_PATIENTS;

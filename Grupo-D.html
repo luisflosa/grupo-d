@@ -99,7 +99,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="grupo-d-release" content="arcade-18">
+<meta name="grupo-d-release" content="arcade-19">
 <meta name="theme-color" content="#081638"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Grupo D">
@@ -632,6 +632,8 @@ body:has(#game:not([hidden])){overflow:hidden}
 .route-selected{display:inline-block;border:1px solid var(--route);border-radius:5px;padding:2px 5px;margin:0 0 4px;font-size:.69rem;color:var(--route);background:var(--route-back)}
 #game .info.split .tierbar,#game .info.split .post-details{display:none}
 @media(max-height:640px){.route-choice small{font-size:.60rem}.route-choice .route-heading{font-size:.67rem}.route-choice .route-drug{display:none}}
+.patient-guide-card{margin:5px 0 8px;padding:7px 9px;border-left:3px solid var(--patient);border-radius:6px;background:#183252;font-size:.83rem}
+.patient-guide-card strong{color:var(--patient)}
 
 </style>
 </head>
@@ -890,7 +892,7 @@ const events=[
  ["Se cayó el EDUS","Durante 10 s la atención es más lenta."],
  ["Laboratorio a tope","Los estudios de Felipe tardan más durante 10 s."],
  ["Llegó el relevo","Recibís 60 monedas de presupuesto."],
- ["«Qué tranquila está la guardia»","¡Entran tres veces más casos, pero son breves!"],
+ ["«Qué tranquila está la guardia»","Entra un 53 % más de pacientes y requieren menos atención por caso."],
  ["Se perdió el ultrasonido","Los procedimientos de Diego tardan el doble por 10 s."],
  ["Traslado urgente","Los primeros ingresos avanzan un 30 % más rápido."],
  ["Sin reactivos","El primer caso trae el doble de pendientes."]
@@ -1018,7 +1020,7 @@ function updateXY(p,reverse=false){
 }
 function fresh(level,infinite=false) {
  const map=infinite?2:level%5;
- S={level,infinite,map,w:0,total:infinite?0:waveTotal(level),cash:265+Math.floor(level/5)*20+(infinite?0:startingBonus()+40),beds:MAXBEDS,
+ S={level,infinite,map,w:0,total:infinite?0:waveTotal(level),cash:265+(infinite?Math.floor(level/5)*20:Math.floor(level/5)*54+startingBonus()+40),beds:MAXBEDS,
   seed:(level*1357+1031),t:0,phase:'prep',count:0,queue:[],enemies:[],towers:[],links:[],resolved:0,lost:0,timer:0,
   boost:0,freeze:0,used:[false,false,false],event:-1,evTime:0,score:0,boss:false};
  initChat(S);initHaunt(S);
@@ -1113,10 +1115,12 @@ function launch(){
  const window=Math.round(S.infinite?60+108*Math.min(1,waveIndex/58)**.78:60+108*campaign**.82);
  const steady=Math.round(S.infinite?16+39*Math.min(1,waveIndex/58):16+39*campaign**.9);
  const theme=crowdThemes[S.crowd];
- const n=steady+(theme?Math.round(steady*theme.extra):S.event===4?Math.ceil(steady*.53):0);
+ const baseCount=S.infinite?steady:steady-Math.round(Math.max(0,1-progress*3)*campaign*steady*.16);
+ const n=baseCount+(theme?Math.round(baseCount*theme.extra):S.event===4?Math.ceil(baseCount*.53):0);
  const groups=theme?crowdPlan(n,window,theme):null;
+ const expected=groups?null:patientArrivalPlan(n,window,w);
  S.waveClock=0;S.waveWindow=window;S.waveEndAt=window+1.2;
- S.economy=Math.min(.84,.63+l*.008);
+ S.economy=S.infinite?Math.min(.84,.63+l*.008):Math.min(.98,.75+l*.01);
  S.marOffer=0;
  const mult=(1+.066*l+.0015*l*l)*(1+.88*Math.min(1,l/15)*Math.min(1,(w-1)/5));
  const slope=.76+.13*Math.floor(l/5);
@@ -1126,21 +1130,27 @@ function launch(){
   const count=waveTotal(level),p=6+(count-6)*(.76+.13*Math.floor(level/5));
   return (21+11*p+1.74*p*p)*(1+.066*level+.0015*level*level)*(1+.88*Math.min(1,level/15));
  };
- const from=l>0?endpoint(l-1):33.74;
+ // A new shift starts with an affordable defense. The prior finale isn't the next opening wave.
+ const opening=34+7*l+1.08*l*l;
  const health=S.infinite?(21+11*pressure+1.74*pressure*pressure)*mult*Math.pow(1.095,Math.max(0,w-7)):
-   from+(endpoint(l)-from)*(l? w/S.total:progress)**1.1;
+   opening+(endpoint(l)*Math.max(.78,1-l*.009)-opening)*progress**(l>0?1.42:1.1);
+ const guest=patientGuest(S.level,w,S.infinite),guestIndex=Math.floor(n*.30);
  S.queue=[];S.haunt=null;
  const finale=S.boss?wardBossEntry(S.level,S.infinite):null;
  for(let j=0;j<n;j++){
    const route=(groups?groups[j].g:j)%trails[S.map].length;
    const kind=Math.floor(rng()*7),boss=S.boss&&j===Math.floor(n*.63);
-   const type=boss?3:((w>1||l>0)&&j%Math.max(4,7-Math.floor(l/8))===3)?2:(theme&&S.crowd===0?j%3===1:j%5===1)?1:0;
+   const special=!boss&&j===guestIndex?guest:null;
+   const type=boss?3:special==='magapa'?0:special==='ndm'?0:((w>1||l>0)&&j%Math.max(4,7-Math.floor(l/8))===3)?2:(theme&&S.crowd===0?j%3===1:j%5===1)?1:0;
+   const shield=!boss&&!special&&w>=3&&l>=7&&j%11===7;
+   const role=special||(boss?'boss':type===2?'convoy':shield?'shield':theme?'crowd':type===1?'runner':'walk');
    const scale=finale?.kind==='final'||S.infinite||l%5===4?5.4:Math.min(4.9,2.6+l*.095+(finale?.kind==='traslado'?.3:0));
-   const base=type===3?scale:type===2?1.65:type===1?.76:1;
+   const base=type===3?scale:type===2?1.49:type===1?.70:role==='ndm'?.88:1;
    const hp=Math.floor(health*base*(theme?.78:1)*(!S.infinite&&l>=5&&l<=9?(boss?.84:.93):1)*(.94+rng()*.12)*(S.event===4?.36:1)*(S.event===7&&j===0?2:1));
-   const spd=(69+Math.min(26,S.infinite?w*1.3:campaign*26))*(type===3?finale.speed:type===1?1.34:type===2?.81:1);
-   S.queue.push({i:j,kind,type,hp,max:hp,speed:spd,route,d:0,slow:0,mark:0,stun:0,flash:0,dir:1,alt:j%4,shield:(boss&&(l===4||finale.kind==='visita'&&l>=7))||(!boss&&l>=10&&j%8===6),revive:boss&&l===9,
-    ...(groups?{crowd:S.crowd,crowdAt:groups[j].at,crowdGroup:groups[j].g}:null),
+   const spd=(69+Math.min(26,S.infinite?w*1.3:campaign*26))*(type===3?finale.speed:type===1?(role==='runner'?1.18:1.24):type===2?.80:1);
+   S.queue.push({i:j,kind,type,hp,max:hp,speed:spd,route,d:0,slow:0,mark:0,stun:0,flash:0,dir:1,alt:j%4,shield:(boss&&(l===4||finale.kind==='visita'&&l>=7))||shield||role==='ndm',role,revive:boss&&l===9,
+    ...(role==='magapa'?{bonus:35}:null),
+    ...(groups?{crowd:S.crowd,crowdAt:groups[j].at,crowdGroup:groups[j].g}:{crowdAt:expected[j]}),
     ...(boss?{wardBoss:finale.kind,wardBossName:finale.name}:null)});
  }
  S.count=n;S.interval=window/(n-1);
@@ -1153,7 +1163,7 @@ function treat(e,points,source=-1,lv=1,tower=null){
  let amount=points*(source===e.kind?1.45:1)*(e.mark>0?(source===0&&postLink(tower,0)?1.9:1.35):1);
  // Cosmetic critical: shows the existing specialty bonus without changing balance.
  const critical=source>=0&&source===e.kind&&!(e.shield&&e.mark<=0);
- if(e.shield&&e.mark<=0){amount*=.48;if(e.hp<e.max*.67)e.shield=false}
+ if(e.shield&&e.mark<=0){amount*=e.type===3?.48:.60;if(e.hp<e.max*.68)e.shield=false}
  const applied=Math.max(1,Math.round(Math.min(e.hp,amount)));
  e.hp-=amount;e.flash=.11;
  if(source>=0)eventsOut('impact',e,applied,source,{critical,lv});
@@ -1163,6 +1173,7 @@ function treat(e,points,source=-1,lv=1,tower=null){
    if(!S.infinite)reward+=Math.min(6,2*Math.floor(S.w/5));
    if(S.economy)reward=Math.max(5,Math.round(reward*S.economy));
    if(S.event===4)reward=Math.ceil(reward*.5);
+   reward+=e.bonus||0;
    S.cash+=reward;S.score+=Math.round(e.max);S.resolved++;bump('care');
    eventsOut('clear',e,reward)
  }
@@ -1275,6 +1286,7 @@ function step(dt){
    S.timer=S.interval*rhythm;
    if(e.crowdGroup!=null&&S.lastCrowdGroup!==e.crowdGroup){S.lastCrowdGroup=e.crowdGroup;eventsOut('crowdGroup',e.crowd,e.crowdGroup)}
    if(e.type===3)eventsOut('boss',e);
+   else if(patientCards[e.role]?.line)eventsOut('patient-arrival',e);
    if(S.chat.lastWave!==S.w&&S.queue.length<=S.count*.55){
     S.chat.lastWave=S.w;waveChat();
    }
@@ -1299,14 +1311,14 @@ function step(dt){
    p.confused=Math.max(0,(p.confused||0)-dt);
    p.confuseLock=Math.max(0,(p.confuseLock||0)-dt);
    if(p.stun<=0&&S.freeze<=0){
-    const speed=p.speed*variantSpeed;
+    const speed=p.speed*variantSpeed*(reverse?1:pacer(p,dt,true));
     p.d=reverse?Math.max(0,p.d-dt*speed*.68):p.d+dt*speed*(p.slow>0?.53:1)*(S.event===6&&S.evTime?1.3:1);
    }
    updateXY(p,reverse);
    if(p.type===3&&S.level===14){p.kind=Math.floor(p.d/146)%7;p.shield=p.mark<=0&&p.d%146<62}
    if(p.left<=0){
     for(const doc of S.towers)doc.react=Math.max(doc.react||0,1.05);
-    S.beds=Math.max(0,S.beds-(wardBossCamillas(p)));S.lost++;p.hp=0;eventsOut("leak",p);
+    S.beds=Math.max(0,S.beds-wardBossCamillas(p));S.lost++;p.hp=0;eventsOut("leak",p);
     if(S.beds===0){done(false);return}
    }
  }
@@ -1997,7 +2009,16 @@ function drawFrame(now,dt=0){
    if(p.mark>0)print(g,'✚',x+w*.48,y-h*.62,'#fcfcf1',15,"#2157ac");
    const bar=boss?64:42;
    rect(g,x-bar/2-2,y-h-4,bar+4,10,'#091d3b');rect(g,x-bar/2,y-h-2,Math.max(1,Math.floor(bar*p.hp/p.max)),6,p.hp/p.max<.2?"#ff797d":c);
-   if(boss||p.shield)print(g,boss?'★':'?',x,y-h-8,'#ffdf47',20,"#182549");
+   if(boss)print(g,'★',x,y-h-8,'#ffdf47',20,"#182549");
+   else {
+    const role=patientRole(p),tag=patientCards[role];
+    if(tag&&role!=='crowd'&&(role!=='shield'||p.shield)){
+     const name=role==='magapa'?'Magapa':role==='ndm'?'NDM':tag.tag;
+     const ww=name.length>1?55:18,bx=Math.min(791-ww/2,Math.max(7+ww/2,x));
+     hdBox(g,bx-ww/2,y-h-23,ww,17,5,'#172943ec',tag.color,1.1);
+     print(g,name,bx,y-h-10,tag.color,name.length>1?11:15,'#172130');
+    }
+   }
  }
  guardiaDraw(g,now,calm);
  if(S.jose)drawJose(g,S.jose,now,calm);
@@ -2613,7 +2634,7 @@ function guardiaAddPatients(scene) {
   for (let j=0;j<GUARDIA_PATIENTS;j++) {
     const p = scene.templates[j%scene.templates.length];
     const i = nextIndex++;
-    S.queue.push({...p, i, crowd:undefined,crowdGroup:undefined,crowdAt:undefined,hp:p.max, d:0, slow:0, mark:0, stun:0, flash:0, dir:1,
+    S.queue.push({...p, i, role:undefined,bonus:undefined,motion:0,confused:0,confuseLock:0,crowd:undefined,crowdGroup:undefined,crowdAt:undefined,hp:p.max, d:0, slow:0, mark:0, stun:0, flash:0, dir:1,
       alt:i%4, revive:false});
   }
   S.count+=GUARDIA_PATIENTS;
@@ -3615,6 +3636,52 @@ function livingDoctor(g,t,now,reduced=false,pose={}) {
 
 </script><script>
 "use strict";
+const patientCards={
+ runner:{name:'El Apurado',tag:'»',color:'#ffe49a',tip:'Hace piques cortos y después toma aire. Diego y Valeria le cortan el impulso.'},
+ shield:{name:'Expediente blindado',tag:'▣',color:'#a3d9ff',tip:'La carpeta absorbe parte de los impactos. Felipe la abre y cualquier equipo puede desgastarla.'},
+ convoy:{name:'Traslado en camilla',tag:'+',color:'#ffc68c',tip:'Se mueve despacio y cuesta más atenderlo. El golpe concentrado de Geraldine es útil.'},
+ crowd:{name:'Bandada',tag:'♦',color:'#ffd3ed',tip:'Muchos casos ligeros juntos. Las sombrillas de Diana y Ricardo sirven para cubrir al grupo.'},
+ magapa:{name:'Magapa',tag:'?',color:'#b1f8d1',tip:'Despliega su mapa, se detiene a leer los rótulos y deja 35 monedas extra si recibe el alta.',line:'¡Llegó Magapa! «¿Rayos X es por aquí o donde venden empanadas?»'},
+ ndm:{name:'NDM',tag:'▣',color:'#c6bbff',tip:'Trae una carpeta reforzada. Cuando se abre, pierde la protección por completo.',line:'¡Llegó un NDM! «Traje el expediente… con anexos para los anexos».'}
+};
+function patientGuest(level,w,infinite){
+ if(w<2)return null;
+ if(infinite)return w%8===2?'magapa':w%8===4?'ndm':null;
+ if(w===waveTotal(level))return null;
+ if(w===2&&(level===0||level%4===0))return 'magapa';
+ if(w===4&&(level===0||level%4===0))return 'ndm';
+ if(level>0&&w===6&&level%4===2)return 'magapa';
+ if(level>0&&w===8&&level%4===2)return 'ndm';
+ return null;
+}
+function patientRole(p){
+ return p.role||(p.type===3?'boss':p.type===2?'convoy':p.shield?'shield':p.crowd!=null?'crowd':p.type===1?'runner':'walk');
+}
+function pacer(p,dt,running){
+ const role=patientRole(p);
+ if(!running)return 1;
+ p.motion=(p.motion||0)+dt;
+ const q=p.motion+(p.i%5||0)*.27;
+ if(role==='runner')return q%4.2<.86?1.44:q%4.2<1.55?.73:.98;
+ if(role==='magapa')return q%5.8<.62?.12:q%5.8<1.35?1.22:1;
+ if(role==='ndm')return p.shield?.91:q%3.9<.44?1.26:1;
+ if(role==='convoy')return 1+Math.sin(q*2.7)*.075;
+ return 1;
+}
+function forecastGuest(){return patientCards[patientGuest(S.level,S.w+1,S.infinite)]||null}
+
+// Normal admissions use alternating little pairs and longer gaps, normalized
+// so the final planned arrival doesn't drift past the stated wave window.
+function patientArrivalPlan(n,window,w){
+ const positions=[0];
+ const rhythm=w<=2?[1.02,.91,1.07,1]:[1,.85,.69,1.22,1.04,1.17,1.03];
+ for(let j=1;j<n;j++)positions[j]=positions[j-1]+rhythm[(j-1)%rhythm.length];
+ const total=positions.at(-1)||1;
+ return positions.map(p=>p*window/total);
+}
+
+</script><script>
+"use strict";
 const livingPatientArt=(()=>{
  const TAU=2*Math.PI, I='#19324b', WHITE='#f1fbff', M='#a6c5db';
  const C=['#c65565','#d6a851','#9475db','#d873a9','#4fb6af','#b99e6f','#608fd1'];
@@ -3637,10 +3704,10 @@ const livingPatientArt=(()=>{
   if(smile)path(g,[[x+2,y+3.6],[x+4,y+5.8,x+6,y+3.5]],'#713d47',1);
   else path(g,[[x+3,y+4],[x+5,y+4.1]],'#713d47',.8);
  }
- function person(g,n,col,f,mode,ok,blink){
+ function person(g,n,col,f,mode,ok,blink,prop=null,gesture=0){
   const run=mode==='run',assist=mode==='limp', push=mode==='push', heel=Math.sin(f);
-  const stride=run?10:assist?4:6,bob=Math.abs(heel)*(run?3:assist?1.3:1.9);
-  g.save(); g.translate(0,-bob);g.transform(1,0,run?-.13:push?-.11:0,1,0,0);
+  const stride=run?13:assist?4.6:8,bob=Math.abs(heel)*(run?5:assist?2:3);
+  g.save(); g.translate(0,-bob);g.transform(1,0,run?-.19:push?-.11:(!assist?heel*.065:0),1,0,0);
   for(const j of [-1,1]){
    const a=heel*j*(assist&&j===1?.46:1),x=j*2.4, lift=Math.max(a,0)*(run?6:4);
    const kx=x+a*stride*.6,fx=x+a*stride,fy=-1-lift;
@@ -3656,7 +3723,24 @@ const livingPatientArt=(()=>{
   const elbow=push?11:assist?7:2-heel*5;
   path(g,[[5,-31],[elbow,-25],[push?18:assist?11:elbow+4,push?-23:-22]],col,5.3);
   el(g,push?18:assist?11:elbow+4,push?-23:-22,2.3,2.3,S[n]);
-  head(g,1,-43,n,ok,blink);g.restore();
+  head(g,1,-43,n,ok,blink);
+  if(prop==='magapa'){
+   g.save();g.translate(9,-25-gesture*8);g.rotate(gesture*.26-.1);
+   box(g,-1,-6,20,13,2,I);box(g,0,-5,18,11,2,'#fff3ca');
+   path(g,[[2,-4],[7,5],[11,-4],[15,4]],'#d79e59',1.35);
+   path(g,[[3,-1],[7,-3],[10,2],[15,0]],'#2d8a79',1.4);
+   el(g,12,1,1.4,1.4,'#dc586f');g.restore();
+   if(gesture>.7){path(g,[[-3,-46],[-10,-51],[-7,-57]],col,4);el(g,-7,-57,2.4,2.3,S[n])}
+  }else if(prop==='ndm'||prop==='shield'){
+   g.save();g.translate(10,-21+gesture*3);g.rotate(-.13+gesture*.22);
+   box(g,-2,-10,16,20,2,I);box(g,0,-8,12,16,2,prop==='ndm'?'#ab8ae6':'#71b8da');
+   box(g,3,-11,6,4,1,'#dfefe8');
+   for(let j=0;j<3;j++)path(g,[[2,-3+j*3],[10,-3+j*3]],WHITE,.85);
+   g.restore();
+  }else if(run&&Math.abs(heel)>.50){
+   for(let j=0;j<2;j++)path(g,[[-10-j*2,-5-j*4],[-21-j*4,-5-j*4]],'#ffdda48c',1.7);
+  }
+  g.restore();
  }
  function seat(g,n,col,f,ok,blink){
   path(g,[[-15,-33],[-13,-10],[10,-10],[20,-2]],I,5);
@@ -3665,7 +3749,9 @@ const livingPatientArt=(()=>{
   path(g,[[-9,-14],[10,-13],[18,-3]],'#496783',6);
   path(g,[[17,-3],[22,-3]],WHITE,3);
   wheel(g,-9,-4,10,f);wheel(g,17,1,4.8,f*1.4);
-  const a=f-1.2;path(g,[[1,-27],[1+4*Math.cos(a),-19+3*Math.sin(a)],[2+5*Math.cos(a),-12+4*Math.sin(a)]],col,4.3);
+  const a=f-1.2;
+  if(ok&&Math.cos(f*.9)>.6){path(g,[[1,-27],[9,-30],[11,-39]],col,4.3);el(g,11,-39,2.5,2.5,S[n]);}
+  else path(g,[[1,-27],[1+4*Math.cos(a),-19+3*Math.sin(a)],[2+5*Math.cos(a),-12+4*Math.sin(a)]],col,4.3);
   el(g,2+5*Math.cos(a),-12+4*Math.sin(a),2.1,2.1,S[n]);
  }
  function bed(g,n,col,f,ok,blink,boss,t,reduced){
@@ -3691,12 +3777,23 @@ const livingPatientArt=(()=>{
   const n=(((p.kind|0)+((p.alt|0)*3))%7+7)%7,type=p.type|0,alt=p.alt|0,d=Number(p.d)||0,i=p.i|0;
   const f=reduced?0:d*(type===1?.23:.16)+i*.78, t=now||0;
   const blink=!reduced&&(t+i*1.786)%5.13>5,ok=(p.mark||0)>0||(p.flash||0)>.025;
-  const col=C[n],size=type===3?1.3:type===2?1.03:.98, wake=Math.min(1,(p.flash||0)*5);
+  const role=patientRole(p),motion=(p.motion||0)+(i%5)*.27;
+  const col=role==='magapa'?'#238c7d':role==='ndm'?'#8c66c9':C[n];
+  const size=type===3?1.3:type===2?1.10:role==='magapa'||role==='ndm'?1.07:1.02,wake=Math.min(1,(p.flash||0)*5);
+  const gesture=reduced?0:role==='magapa'&&motion%5.8<.65?1:Math.sin(f)*.2;
   g.save();g.scale(size,size);
+  if(!reduced){
+   const sway=type>=2?Math.sin(f*.6)*1.15:Math.sin(f*.52+i)*(role==='runner'?3:1.45);
+   g.translate(sway,0);
+   if(p.confused>0)g.rotate(Math.sin(t*14+i)*.12);
+  }
   if(wake&&!reduced){g.translate(Math.sin(t*32+i)*wake*1.4,-wake*1.5);el(g,0,-25,20,24,'#bdffec30')}
   if(type===3||(type===2&&alt===3))bed(g,n,col,f,ok,blink,type===3,t,reduced);
   else if(type===2)seat(g,n,col,f,ok,blink);
-  else person(g,n,col,f,type===1?'run':alt>=2?'limp':'walk',ok,blink);
+  else {
+   const mode=role==='runner'?(motion%4.2<1.55?'run':'walk'):type===1?'run':alt>=2&&role!=='magapa'?'limp':'walk';
+   person(g,n,col,f,mode,ok,blink,role,gesture);
+  }
   if(wake)el(g,12,-45,2.5,2.5,'#ccfff3');
   g.restore();
  }
@@ -4327,7 +4424,7 @@ function wardBossLabel(p){
  return p?.wardBossName||wardBossEntry(S.level,S.infinite).name;
 }
 function wardBossCamillas(p){
- return p?.nunBoss?1:p?.type===3?((p.wardBoss&&!S.infinite)?Math.min(4,2+Math.floor((S.level+1)/8)):4):p?.type===2?2:1;
+ return p?.nunBoss?1:p?.type===3?((p.wardBoss&&!S.infinite)?Math.min(4,2+Math.floor((S.level+1)/8)):4):p?.type===2&&p?.role!=='convoy'?2:1;
 }
 function wardBossMove(p,dt){
  if(!p.wardBoss)return 1;
@@ -5066,7 +5163,9 @@ function renderPanel(){
  else{
   let hint=slotSel!==-1?"Puesto elegido. <em>Elegí un médico.</em>":docSel!==-1?'Tocá un <em>+</em> para ubicar a '+docs[docSel].short+'.':S.towers.length>=maps[S.map].slots.length?"Mapa lleno. <em>Tocá un médico para mejorarlo.</em>":!S.towers.length?'Tocá un <em>+</em> y elegí un médico.':S.phase==='wave'?'Tocá un médico para <em>mejorarlo</em>.':'Sumá un médico o <em>mejorá</em> un puesto.';
   let extra=docSel!==-1?docs[docSel].job+' · '+docs[docSel].moves[0]:!S.towers.length?"Las curvas cubren dos tramos.":S.phase!=='wave'&&nextBoss()?'Jefe · '+bossName():S.phase!=='wave'&&futureEvent()!==-1?'Próxima · '+events[futureEvent()][0]:S.links.length?S.links.length+' combinaciones activas':S.resolved+' casos resueltos';
-  if(slotSel===-1&&docSel===-1&&S.phase==='prep'&&nextCrowd()>=0){const c=crowdThemes[nextCrowd()];hint='Próxima · '+c.title;extra=c.hint}
+   const preview=forecastGuest();
+  if(slotSel===-1&&docSel===-1&&S.phase==='prep'&&preview){hint='Aviso de ingreso: '+preview.name;extra=preview.tip}
+ if(slotSel===-1&&docSel===-1&&S.phase==='prep'&&nextCrowd()>=0){const c=crowdThemes[nextCrowd()];hint='Próxima · '+c.title;extra=c.hint}
  if(slotSel===-1&&docSel===-1&&S.towers.length>0&&S.phase==='prep'&&nextBoss()){hint='<em>Jefe</em> · '+bossName(); extra='Reforzá las curvas y reservá el café.'}
   get('roster').innerHTML=`<div class="pick"><div class="hint">${hint}<span>${extra}</span></div>
    <div id="grid">${docs.map((d,i)=>{
@@ -5194,6 +5293,7 @@ function pauseMenu(){
  ${teamProgress()}
  ${btn("close","Seguir jugando","gold")}
  ${btn("chat","Chat del Grupo D · "+S.chat.history.length)}
+ ${btn("patient-guide","Tipos de pacientes")}
  <div class="pair">${btn("sound",profile.sound?'Silenciar':'Activar sonido')}${btn("help","Cómo jugar")}</div>
  ${btn("options","Ajustes de audio y gráficos")}
  <div class="pair">${btn("restart","Reiniciar")}${btn("menu",saveOK?"Guardar y salir":"Ir al inicio")}</div>
@@ -5215,7 +5315,7 @@ function closeAction(){
  else if(kindModal==='chat'&&visibleGame){if(S.phase==='won'||S.phase==='over')finish(S.phase==='won');else pauseMenu()}
  else if(kindModal==='clip')studio();
  else if(['bio','combos'].includes(kindModal)&&!visibleGame)team();
- else if(visibleGame&&['help','restart','options'].includes(kindModal))pauseMenu();
+ else if(visibleGame&&['help','restart','options','patient-guide'].includes(kindModal))pauseMenu();
  else closeDialog()
 }
 m.addEventListener('cancel',e=>{e.preventDefault();closeAction()});
@@ -5237,6 +5337,7 @@ function doAction(a,v){
  if(!S)return;
  const t=selectedTower();
  switch(a){
+ case 'patient-guide':show('patient-guide','Tipos de pacientes',Object.values(patientCards).map(p=>`<p class="patient-guide-card" style="--patient:${p.color}"><strong>${p.tag} · ${p.name}</strong><br>${p.tip}</p>`).join('')+btn('close','Volver'));break;
  case 'consult':show('consult','Interconsulta de guardia',`<p>Te quedan ${consultLeft()} de ${consultLimit()} llamadas gratis. Elegí a un especialista durante una oleada.</p>${[0,1].map(i=>consultReady(i)?btn('consult-call',i===0?'Llamar a Mariana · Reumatología':'Llamar a José Benavides · Neurología','gold',i):'<p class="dim">'+(i===0?'Mariana':'José Benavides')+' no está disponible en este momento.</p>').join('')}${btn('close','Volver')}`);break;
  case 'consult-call':if(requestConsult(v)){closeDialog();save();hud()}break;
  case 'mariana':if(marianaActivate()){save();hud()}break;
@@ -5331,6 +5432,7 @@ eventsOut=(k,v,q,i,lv)=>{
  switch(k){
  case 'session':save();break;
  case 'consult':save();hud();break;
+ case 'patient-arrival':banner(patientCards[v.role].line,4200);noise('tap');break;
  case 'ra':
    banner('RA · '+q,3500);
    if(v==='bonus'){noise('up');effects('ult',400,236,'#ffde92','+'+i+' monedas',0,0,0,1.4);renderPanel();hud()}
@@ -5379,6 +5481,7 @@ eventsOut=(k,v,q,i,lv)=>{
    effects(lv.critical?"critical":"number",v.x-8+(v.i%4)*5,v.y-35,lv.critical?"#ffdd86":"#e4fbff",String(q),0,0,i,.67);
    break;
  case "clear":
+   if(v.bonus)effects("number",v.x+4,v.y-52,"#ffe4a3","Magapa · +"+v.bonus+" extra",0,0,0,1.35);
    if(v.type===3){
     noise('boss-win');S.cameraKick=.8;for(const t of S.towers)t.celebrate=2.1;
     effects('celebrate',v.x,v.y-45,'#ffe3b2',v.nunBoss?'La sombra se disipa':'¡Jefe resuelto!',0,0,0,1.8)

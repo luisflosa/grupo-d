@@ -287,7 +287,9 @@ function renderPanel(){
  else{
   let hint=slotSel!==-1?"Puesto elegido. <em>Elegí un médico.</em>":docSel!==-1?'Tocá un <em>+</em> para ubicar a '+docs[docSel].short+'.':S.towers.length>=maps[S.map].slots.length?"Mapa lleno. <em>Tocá un médico para mejorarlo.</em>":!S.towers.length?'Tocá un <em>+</em> y elegí un médico.':S.phase==='wave'?'Tocá un médico para <em>mejorarlo</em>.':'Sumá un médico o <em>mejorá</em> un puesto.';
   let extra=docSel!==-1?docs[docSel].job+' · '+docs[docSel].moves[0]:!S.towers.length?"Las curvas cubren dos tramos.":S.phase!=='wave'&&nextBoss()?'Jefe · '+bossName():S.phase!=='wave'&&futureEvent()!==-1?'Próxima · '+events[futureEvent()][0]:S.links.length?S.links.length+' combinaciones activas':S.resolved+' casos resueltos';
-  if(slotSel===-1&&docSel===-1&&S.phase==='prep'&&nextCrowd()>=0){const c=crowdThemes[nextCrowd()];hint='Próxima · '+c.title;extra=c.hint}
+   const preview=forecastGuest();
+  if(slotSel===-1&&docSel===-1&&S.phase==='prep'&&preview){hint='Aviso de ingreso: '+preview.name;extra=preview.tip}
+ if(slotSel===-1&&docSel===-1&&S.phase==='prep'&&nextCrowd()>=0){const c=crowdThemes[nextCrowd()];hint='Próxima · '+c.title;extra=c.hint}
  if(slotSel===-1&&docSel===-1&&S.towers.length>0&&S.phase==='prep'&&nextBoss()){hint='<em>Jefe</em> · '+bossName(); extra='Reforzá las curvas y reservá el café.'}
   get('roster').innerHTML=`<div class="pick"><div class="hint">${hint}<span>${extra}</span></div>
    <div id="grid">${docs.map((d,i)=>{
@@ -415,6 +417,7 @@ function pauseMenu(){
  ${teamProgress()}
  ${btn("close","Seguir jugando","gold")}
  ${btn("chat","Chat del Grupo D · "+S.chat.history.length)}
+ ${btn("patient-guide","Tipos de pacientes")}
  <div class="pair">${btn("sound",profile.sound?'Silenciar':'Activar sonido')}${btn("help","Cómo jugar")}</div>
  ${btn("options","Ajustes de audio y gráficos")}
  <div class="pair">${btn("restart","Reiniciar")}${btn("menu",saveOK?"Guardar y salir":"Ir al inicio")}</div>
@@ -436,7 +439,7 @@ function closeAction(){
  else if(kindModal==='chat'&&visibleGame){if(S.phase==='won'||S.phase==='over')finish(S.phase==='won');else pauseMenu()}
  else if(kindModal==='clip')studio();
  else if(['bio','combos'].includes(kindModal)&&!visibleGame)team();
- else if(visibleGame&&['help','restart','options'].includes(kindModal))pauseMenu();
+ else if(visibleGame&&['help','restart','options','patient-guide'].includes(kindModal))pauseMenu();
  else closeDialog()
 }
 m.addEventListener('cancel',e=>{e.preventDefault();closeAction()});
@@ -458,6 +461,7 @@ function doAction(a,v){
  if(!S)return;
  const t=selectedTower();
  switch(a){
+ case 'patient-guide':show('patient-guide','Tipos de pacientes',Object.values(patientCards).map(p=>`<p class="patient-guide-card" style="--patient:${p.color}"><strong>${p.tag} · ${p.name}</strong><br>${p.tip}</p>`).join('')+btn('close','Volver'));break;
  case 'consult':show('consult','Interconsulta de guardia',`<p>Te quedan ${consultLeft()} de ${consultLimit()} llamadas gratis. Elegí a un especialista durante una oleada.</p>${[0,1].map(i=>consultReady(i)?btn('consult-call',i===0?'Llamar a Mariana · Reumatología':'Llamar a José Benavides · Neurología','gold',i):'<p class="dim">'+(i===0?'Mariana':'José Benavides')+' no está disponible en este momento.</p>').join('')}${btn('close','Volver')}`);break;
  case 'consult-call':if(requestConsult(v)){closeDialog();save();hud()}break;
  case 'mariana':if(marianaActivate()){save();hud()}break;
@@ -552,6 +556,7 @@ eventsOut=(k,v,q,i,lv)=>{
  switch(k){
  case 'session':save();break;
  case 'consult':save();hud();break;
+ case 'patient-arrival':banner(patientCards[v.role].line,4200);noise('tap');break;
  case 'ra':
    banner('RA · '+q,3500);
    if(v==='bonus'){noise('up');effects('ult',400,236,'#ffde92','+'+i+' monedas',0,0,0,1.4);renderPanel();hud()}
@@ -600,6 +605,7 @@ eventsOut=(k,v,q,i,lv)=>{
    effects(lv.critical?"critical":"number",v.x-8+(v.i%4)*5,v.y-35,lv.critical?"#ffdd86":"#e4fbff",String(q),0,0,i,.67);
    break;
  case "clear":
+   if(v.bonus)effects("number",v.x+4,v.y-52,"#ffe4a3","Magapa · +"+v.bonus+" extra",0,0,0,1.35);
    if(v.type===3){
     noise('boss-win');S.cameraKick=.8;for(const t of S.towers)t.celebrate=2.1;
     effects('celebrate',v.x,v.y-45,'#ffe3b2',v.nunBoss?'La sombra se disipa':'¡Jefe resuelto!',0,0,0,1.8)

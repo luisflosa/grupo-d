@@ -107,7 +107,7 @@ function updateXY(p,reverse=false){
 }
 function fresh(level,infinite=false) {
  const map=infinite?2:level%5;
- S={level,infinite,map,w:0,total:infinite?0:waveTotal(level),cash:265+Math.floor(level/5)*20+(infinite?0:startingBonus()+40),beds:MAXBEDS,
+ S={level,infinite,map,w:0,total:infinite?0:waveTotal(level),cash:265+(infinite?Math.floor(level/5)*20:Math.floor(level/5)*54+startingBonus()+40),beds:MAXBEDS,
   seed:(level*1357+1031),t:0,phase:'prep',count:0,queue:[],enemies:[],towers:[],links:[],resolved:0,lost:0,timer:0,
   boost:0,freeze:0,used:[false,false,false],event:-1,evTime:0,score:0,boss:false};
  initChat(S);initHaunt(S);
@@ -202,10 +202,12 @@ function launch(){
  const window=Math.round(S.infinite?60+108*Math.min(1,waveIndex/58)**.78:60+108*campaign**.82);
  const steady=Math.round(S.infinite?16+39*Math.min(1,waveIndex/58):16+39*campaign**.9);
  const theme=crowdThemes[S.crowd];
- const n=steady+(theme?Math.round(steady*theme.extra):S.event===4?Math.ceil(steady*.53):0);
+ const baseCount=S.infinite?steady:steady-Math.round(Math.max(0,1-progress*3)*campaign*steady*.16);
+ const n=baseCount+(theme?Math.round(baseCount*theme.extra):S.event===4?Math.ceil(baseCount*.53):0);
  const groups=theme?crowdPlan(n,window,theme):null;
+ const expected=groups?null:patientArrivalPlan(n,window,w);
  S.waveClock=0;S.waveWindow=window;S.waveEndAt=window+1.2;
- S.economy=Math.min(.84,.63+l*.008);
+ S.economy=S.infinite?Math.min(.84,.63+l*.008):Math.min(.98,.75+l*.01);
  S.marOffer=0;
  const mult=(1+.066*l+.0015*l*l)*(1+.88*Math.min(1,l/15)*Math.min(1,(w-1)/5));
  const slope=.76+.13*Math.floor(l/5);
@@ -215,21 +217,27 @@ function launch(){
   const count=waveTotal(level),p=6+(count-6)*(.76+.13*Math.floor(level/5));
   return (21+11*p+1.74*p*p)*(1+.066*level+.0015*level*level)*(1+.88*Math.min(1,level/15));
  };
- const from=l>0?endpoint(l-1):33.74;
+ // A new shift starts with an affordable defense. The prior finale isn't the next opening wave.
+ const opening=34+7*l+1.08*l*l;
  const health=S.infinite?(21+11*pressure+1.74*pressure*pressure)*mult*Math.pow(1.095,Math.max(0,w-7)):
-   from+(endpoint(l)-from)*(l? w/S.total:progress)**1.1;
+   opening+(endpoint(l)*Math.max(.78,1-l*.009)-opening)*progress**(l>0?1.42:1.1);
+ const guest=patientGuest(S.level,w,S.infinite),guestIndex=Math.floor(n*.30);
  S.queue=[];S.haunt=null;
  const finale=S.boss?wardBossEntry(S.level,S.infinite):null;
  for(let j=0;j<n;j++){
    const route=(groups?groups[j].g:j)%trails[S.map].length;
    const kind=Math.floor(rng()*7),boss=S.boss&&j===Math.floor(n*.63);
-   const type=boss?3:((w>1||l>0)&&j%Math.max(4,7-Math.floor(l/8))===3)?2:(theme&&S.crowd===0?j%3===1:j%5===1)?1:0;
+   const special=!boss&&j===guestIndex?guest:null;
+   const type=boss?3:special==='magapa'?0:special==='ndm'?0:((w>1||l>0)&&j%Math.max(4,7-Math.floor(l/8))===3)?2:(theme&&S.crowd===0?j%3===1:j%5===1)?1:0;
+   const shield=!boss&&!special&&w>=3&&l>=7&&j%11===7;
+   const role=special||(boss?'boss':type===2?'convoy':shield?'shield':theme?'crowd':type===1?'runner':'walk');
    const scale=finale?.kind==='final'||S.infinite||l%5===4?5.4:Math.min(4.9,2.6+l*.095+(finale?.kind==='traslado'?.3:0));
-   const base=type===3?scale:type===2?1.65:type===1?.76:1;
+   const base=type===3?scale:type===2?1.49:type===1?.70:role==='ndm'?.88:1;
    const hp=Math.floor(health*base*(theme?.78:1)*(!S.infinite&&l>=5&&l<=9?(boss?.84:.93):1)*(.94+rng()*.12)*(S.event===4?.36:1)*(S.event===7&&j===0?2:1));
-   const spd=(69+Math.min(26,S.infinite?w*1.3:campaign*26))*(type===3?finale.speed:type===1?1.34:type===2?.81:1);
-   S.queue.push({i:j,kind,type,hp,max:hp,speed:spd,route,d:0,slow:0,mark:0,stun:0,flash:0,dir:1,alt:j%4,shield:(boss&&(l===4||finale.kind==='visita'&&l>=7))||(!boss&&l>=10&&j%8===6),revive:boss&&l===9,
-    ...(groups?{crowd:S.crowd,crowdAt:groups[j].at,crowdGroup:groups[j].g}:null),
+   const spd=(69+Math.min(26,S.infinite?w*1.3:campaign*26))*(type===3?finale.speed:type===1?(role==='runner'?1.18:1.24):type===2?.80:1);
+   S.queue.push({i:j,kind,type,hp,max:hp,speed:spd,route,d:0,slow:0,mark:0,stun:0,flash:0,dir:1,alt:j%4,shield:(boss&&(l===4||finale.kind==='visita'&&l>=7))||shield||role==='ndm',role,revive:boss&&l===9,
+    ...(role==='magapa'?{bonus:35}:null),
+    ...(groups?{crowd:S.crowd,crowdAt:groups[j].at,crowdGroup:groups[j].g}:{crowdAt:expected[j]}),
     ...(boss?{wardBoss:finale.kind,wardBossName:finale.name}:null)});
  }
  S.count=n;S.interval=window/(n-1);
@@ -242,7 +250,7 @@ function treat(e,points,source=-1,lv=1,tower=null){
  let amount=points*(source===e.kind?1.45:1)*(e.mark>0?(source===0&&postLink(tower,0)?1.9:1.35):1);
  // Cosmetic critical: shows the existing specialty bonus without changing balance.
  const critical=source>=0&&source===e.kind&&!(e.shield&&e.mark<=0);
- if(e.shield&&e.mark<=0){amount*=.48;if(e.hp<e.max*.67)e.shield=false}
+ if(e.shield&&e.mark<=0){amount*=e.type===3?.48:.60;if(e.hp<e.max*.68)e.shield=false}
  const applied=Math.max(1,Math.round(Math.min(e.hp,amount)));
  e.hp-=amount;e.flash=.11;
  if(source>=0)eventsOut('impact',e,applied,source,{critical,lv});
@@ -252,6 +260,7 @@ function treat(e,points,source=-1,lv=1,tower=null){
    if(!S.infinite)reward+=Math.min(6,2*Math.floor(S.w/5));
    if(S.economy)reward=Math.max(5,Math.round(reward*S.economy));
    if(S.event===4)reward=Math.ceil(reward*.5);
+   reward+=e.bonus||0;
    S.cash+=reward;S.score+=Math.round(e.max);S.resolved++;bump('care');
    eventsOut('clear',e,reward)
  }
@@ -364,6 +373,7 @@ function step(dt){
    S.timer=S.interval*rhythm;
    if(e.crowdGroup!=null&&S.lastCrowdGroup!==e.crowdGroup){S.lastCrowdGroup=e.crowdGroup;eventsOut('crowdGroup',e.crowd,e.crowdGroup)}
    if(e.type===3)eventsOut('boss',e);
+   else if(patientCards[e.role]?.line)eventsOut('patient-arrival',e);
    if(S.chat.lastWave!==S.w&&S.queue.length<=S.count*.55){
     S.chat.lastWave=S.w;waveChat();
    }
@@ -388,14 +398,14 @@ function step(dt){
    p.confused=Math.max(0,(p.confused||0)-dt);
    p.confuseLock=Math.max(0,(p.confuseLock||0)-dt);
    if(p.stun<=0&&S.freeze<=0){
-    const speed=p.speed*variantSpeed;
+    const speed=p.speed*variantSpeed*(reverse?1:pacer(p,dt,true));
     p.d=reverse?Math.max(0,p.d-dt*speed*.68):p.d+dt*speed*(p.slow>0?.53:1)*(S.event===6&&S.evTime?1.3:1);
    }
    updateXY(p,reverse);
    if(p.type===3&&S.level===14){p.kind=Math.floor(p.d/146)%7;p.shield=p.mark<=0&&p.d%146<62}
    if(p.left<=0){
     for(const doc of S.towers)doc.react=Math.max(doc.react||0,1.05);
-    S.beds=Math.max(0,S.beds-(wardBossCamillas(p)));S.lost++;p.hp=0;eventsOut("leak",p);
+    S.beds=Math.max(0,S.beds-wardBossCamillas(p));S.lost++;p.hp=0;eventsOut("leak",p);
     if(S.beds===0){done(false);return}
    }
  }

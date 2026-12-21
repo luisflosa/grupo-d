@@ -146,7 +146,7 @@ const events=[
  ["Se cayó el EDUS","Durante 10 s la atención es más lenta."],
  ["Laboratorio a tope","Los estudios de Felipe tardan más durante 10 s."],
  ["Llegó el relevo","Recibís 60 monedas de presupuesto."],
- ["«Qué tranquila está la guardia»","¡Entran tres veces más casos, pero son breves!"],
+ ["«Qué tranquila está la guardia»","Entra un 53 % más de pacientes y requieren menos atención por caso."],
  ["Se perdió el ultrasonido","Los procedimientos de Diego tardan el doble por 10 s."],
  ["Traslado urgente","Los primeros ingresos avanzan un 30 % más rápido."],
  ["Sin reactivos","El primer caso trae el doble de pendientes."]
