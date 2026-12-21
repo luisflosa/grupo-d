@@ -12,10 +12,31 @@ function restoreProgress(session){
   if(session)profile.stats.waves+=Math.max(0,session.w-(session.phase==='wave'?1:0));
  }
  if(session&&!session.infinite)session.total=waveTotal(session.level);
- if(session)initChat(session);
+ if(session){initChat(session);initHaunt(session)}
 }
 function initChat(s){
  if(!s.chat)s.chat={counts:docs.map(()=>0),cursor:0,pair:s.level,history:[],lastWave:0};
+}
+function initHaunt(s){
+ if(!Number.isFinite(s.hauntIn))s.hauntIn=58+Math.random()*90;
+ if(!Number.isFinite(s.hauntWave))s.hauntWave=-10;
+}
+function ghostStep(dt){
+ initHaunt(S);
+ if(S.haunt){
+  S.haunt.remaining-=dt;
+  if(S.haunt.remaining<=0)S.haunt=null;
+  return;
+ }
+ S.hauntIn-=dt;
+ if(S.hauntIn>0||S.w<3||S.w-S.hauntWave<3)return;
+ const secret=!S.secretSeen&&(S.infinite?S.w>=15:S.level>=15)&&Math.random()<.18;
+ const duration=secret?5.4:2.7+Math.random()*.6;
+ S.haunt={remaining:duration,duration,mode:Math.floor(Math.random()*4),secret};
+ S.hauntIn=110+Math.random()*150;
+ S.hauntWave=S.w;
+ if(secret)S.secretSeen=true;
+ eventsOut('haunt',S.haunt);
 }
 const speaker=(id,side=0)=>id===3?(side%2?"Ricardo":"Diana"):docs[id].short;
 function speak(id,text,side=0){
@@ -76,7 +97,7 @@ function fresh(level,infinite=false) {
  S={level,infinite,map,w:0,total:infinite?0:waveTotal(level),cash:265+Math.floor(level/5)*20+(infinite?0:startingBonus()),beds:MAXBEDS,
   seed:(level*1357+1031),t:0,phase:'prep',count:0,queue:[],enemies:[],towers:[],links:[],resolved:0,lost:0,timer:0,
   boost:0,freeze:0,used:[false,false,false],event:-1,evTime:0,score:0,boss:false};
- initChat(S);
+ initChat(S);initHaunt(S);
  return S
 }
 function rng(){S.seed=(Math.imul(S.seed,1664525)+1013904223)>>>0;return S.seed/4294967296}
@@ -155,7 +176,7 @@ function launch(){
  const split=!S.infinite&&l>=10&&S.map===2;
  const opening=split?1-.13*Math.min(1,w/3)*Math.max(0,Math.min(1,(12-w)/6)):1;
  const health=(27+13*pressure+2*pressure*pressure)*mult*opening*(S.infinite?Math.pow(1.095,Math.max(0,w-7)):1);
- S.queue=[];
+ S.queue=[];S.haunt=null;
  for(let j=0;j<n;j++){
    const route=j%trails[S.map].length;
    const kind=Math.floor(rng()*7),boss=S.boss&&j===Math.floor(n*.63);
@@ -168,11 +189,15 @@ function launch(){
  S.count=n;S.interval=Math.max(.36,1.02-w*.061-l*.011)*(S.event===4?.5:1);
  eventsOut('launch');return true;
 }
-function treat(e,points,source=-1){
+function treat(e,points,source=-1,lv=1){
  if(e.hp<=0)return;
  let amount=points*(source===e.kind?1.45:1)*(e.mark>0?(source===0&&hasLink(0)?1.9:1.35):1);
+ // Cosmetic critical: shows the existing specialty bonus without changing balance.
+ const critical=source>=0&&source===e.kind&&!(e.shield&&e.mark<=0);
  if(e.shield&&e.mark<=0){amount*=.48;if(e.hp<e.max*.67)e.shield=false}
+ const applied=Math.max(1,Math.round(Math.min(e.hp,amount)));
  e.hp-=amount;e.flash=.11;
+ if(source>=0)eventsOut('impact',e,applied,source,{critical,lv});
  if(e.hp<=0&&e.revive){e.revive=false;e.hp=e.max*.42;eventsOut('relapse',e);return}
  if(e.hp<=0){
    let reward=e.type===3?55:e.type===2?17:12;
@@ -188,7 +213,7 @@ function fire(t,targets){
  t.blink=.14;t.shots++;
  const area=(target,range)=>S.enemies.filter(e=>e!==target&&e.hp>0&&meters(e,target)<range);
  const apply=(e,amount,position=t)=>{
-   eventsOut("shot",position,e,id,lv);treat(e,amount,id);
+   eventsOut("shot",position,e,id,lv);treat(e,amount,id,lv);
  };
  if(id===0){
    if(lv>=4)bump("carba");
@@ -210,7 +235,7 @@ function fire(t,targets){
    for(let e of targets.slice(0,2)){
      if(e.hp<=0)continue;
      apply(e,power*(b?1.8:1));
-     area(e,a?124:62).forEach(other=>treat(other,power*.38,id));
+     area(e,a?124:62).forEach(other=>treat(other,power*.38,id,lv));
    }
  }
  if(id===4||id===6){
@@ -251,7 +276,7 @@ function ultimate(t){
  S.freeze=Math.max(S.freeze,stop);
  for(let e of S.enemies){
    if(id===1){e.mark=8;e.shield=false}
-   if(a)treat(e,Math.max(e.max*a,60),id);
+   if(a)treat(e,Math.max(e.max*a,60),id,t.lv);
  }
  eventsOut("special",id);return true;
 }
@@ -278,7 +303,7 @@ function done(won){
 }
 function step(dt){
  if(!S||S.phase!=='wave')return;
- S.t+=dt;S.timer-=dt;
+ S.t+=dt;S.timer-=dt;ghostStep(dt);
  for(let k of ["boost","freeze","evTime"])S[k]=Math.max(0,S[k]-dt);
  if(S.timer<=0&&S.queue.length){
    const e=S.queue.shift();updateXY(e);S.enemies.push(e);S.timer=S.interval;
@@ -309,7 +334,7 @@ function step(dt){
    if(S.event===4)bump('triple');
    bump('waves');
    if(S.w===S.total&&!S.infinite){done(true);return}
-   S.phase="prep";S.cash+=restPay(S.w);S.evTime=0;S.boost=0;S.freeze=0;
+   S.haunt=null;S.phase="prep";S.cash+=restPay(S.w);S.evTime=0;S.boost=0;S.freeze=0;
    for(const t of S.towers){t.cd=0;t.blink=0;t.reload=Math.max(0,t.reload-10)}
    if(S.infinite)profile.best=Math.max(profile.best,S.w);
    eventsOut('rest')

@@ -298,3 +298,19 @@ body:has(dialog[open]){overflow:hidden}
 
 
 .portable{display:block;color:#97f7eb;background:#102548;border:1px solid #4c839c;border-radius:9px;text-decoration:none;min-height:44px;padding:12px;text-align:center;margin-top:14px}.portable:focus-visible,.portable:hover{border-color:#ffc85e;color:white}
+
+/* Shift controls: large enough for touch, explicit and keyboard accessible. */
+.speedgroup{display:flex;align-items:center;gap:3px;flex-shrink:0}
+.speedgroup .mini{min-width:36px;padding:0 4px;font-size:.82rem;letter-spacing:0}
+.speedgroup [aria-pressed="true"],#autowaves[aria-pressed="true"]{color:#bbffe6;border-color:#6fdbc3;background:#17413d}
+.wavecontrols{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;margin:4px 0}
+#autowaves{min-height:44px;border:1px solid #47668e;border-radius:8px;background:#182b48;color:#e2efff;padding:5px 10px;font-weight:700;white-space:nowrap}
+#countdown{color:#ffdf91;font-size:.82rem;font-variant-numeric:tabular-nums}
+#autowaves:focus-visible,.speedgroup .mini:focus-visible{outline:2px solid #ffdf91;outline-offset:2px}
+@media(max-width:520px){
+ .speedgroup .mini{min-width:31px;min-height:44px;font-size:.74rem}
+ .wavecontrols{gap:4px}
+}
+.wavecontrols{flex-shrink:0;position:relative}
+#countdown{margin-inline-start:auto}
+@media (max-width:520px){.hud .speedgroup .mini{min-width:34px;min-height:44px}.speedgroup{gap:2px}}

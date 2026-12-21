@@ -53,7 +53,11 @@
       <div title="Oleada" class="wave"><i data-i="waves"></i><b id="wave"></b></div>
     </div>
     <button class="mini sound" data-act="sound" aria-label="Sonido"></button>
-    <button class="mini" id="speed" data-act="speed" aria-label="Cambiar velocidad">1×</button>
+    <div class="speedgroup" id="speeds" role="group" aria-label="Velocidad">
+      <button class="mini" data-act="speed" data-val="1" aria-pressed="true">×1</button>
+      <button class="mini" data-act="speed" data-val="2" aria-pressed="false">×2</button>
+      <button class="mini" data-act="speed" data-val="3" aria-pressed="false">×3</button>
+    </div>
   </header>
   <div class="playfield">
     <div id="left">
@@ -67,6 +71,10 @@
     <aside id="panel">
       <div id="roster"></div>
       <div id="powers"></div>
+      <div class="wavecontrols">
+        <button id="autowaves" data-act="auto" aria-pressed="false">Oleadas automáticas: OFF</button>
+        <span id="countdown" role="status" hidden></span>
+      </div>
       <button class="gold" id="go" data-act="wave"></button>
     </aside>
   </div>

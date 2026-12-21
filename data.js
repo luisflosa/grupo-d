@@ -91,7 +91,15 @@ const rounds=[
   "Me mandaron el electro en audio.",
   "Mi único ritmo regular es el de las guardias.",
   "A las seis cincuenta y nueve todo el mundo se acuerda de mí."]
-].map((set,i)=>[...set,docs[i].line,docs[i].quip]);
+].map((set,i)=>[...set,docs[i].line,docs[i].quip,...[
+ ["Antes del pase: transparencia. ¿De quién es ese táper?","Ese microbio lleva más guardias que nosotros."],
+ ["El resultado no está pendiente. Está en contemplación.","Tranquilos, falta descartar una cosita. También son dos páginas."],
+ ["La bomba está lista. La del café era la otra.","Que conste en el pase: ese queque se repartió sin consentimiento."],
+ ["Si sale borroso hasta el nombre, vuelva a mandar la foto.","Eso tiene tres colores y ninguno es «como raro»."],
+ ["El comité de Gastro se reúne donde haya gallo pinto.","Ese ascensor hace más pausas que una endoscopía."],
+ ["El café del servicio debería venir con escala de dolor.","Una cama libre a las seis es un fenómeno que merece estudio."],
+ ["Vi un ritmo regular: cada vez que me siento, suena el teléfono.","Si el electro sale derechito, fíjense si es de este año."]
+ ][i]]);
 const banter=[
  [[1,"Mario, ¿te pido un cultivo?"],[0,"De la mesa, Felipe. De la mesa."]],
  [[1,"Le pedí un perfil completo."],[2,"¿Y la glicada?"],[1,"Ahora sí está completo."]],

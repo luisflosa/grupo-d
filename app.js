@@ -43,7 +43,21 @@ try{
  const f=JSON.parse(localStorage.getItem(key)||"null");
  if(f?.profile&&f.profile.stars?.length===25){Object.assign(profile,f.profile);savedGame=f.session||null}
 }catch{saveOK=false}
-restoreProgress(savedGame);
+profile.autoWaves=profile.autoWaves===true;
+ if(![1,2,3].includes(profile.speed))profile.speed=1;
+ restoreProgress(savedGame);
+ // The countdown uses real seconds, not simulation speed.
+ let autoLeft=null,autoDisplay=-1;
+ function tickAuto(dt){
+  if(!S||S.phase!=='prep'||!profile.autoWaves||!S.towers.length||!S.w){
+   autoLeft=null;autoDisplay=-1;return
+  }
+  if(autoLeft===null)autoLeft=5;
+  else autoLeft=Math.max(0,autoLeft-dt);
+  const shown=Math.ceil(autoLeft);
+  if(shown!==autoDisplay){autoDisplay=shown;hud()}
+  if(!autoLeft){autoLeft=null;autoDisplay=-1;doAction('wave')}
+ }
 function save(){
  if(S)savedGame=['wave','prep'].includes(S.phase)?S:null;
  try{localStorage.setItem(key,JSON.stringify({profile,session:savedGame}))}catch{if(saveOK)toast("El navegador bloqueó el guardado local.");saveOK=false}
@@ -161,7 +175,7 @@ function guide(){
   ['cafe','Guardá tus refuerzos','Usá el café para acelerar la atención, liberá tres camillas o convocá una junta con todo el grupo. Cada refuerzo se usa una vez por guardia.']
  ];
  show('help','Cómo jugar',instructions.map(([i,h,p])=>`<div class="rule">${icon(i)}<div><h3>${h}</h3><p>${p}</p></div></div>`).join('')+
- `<p>El botón de velocidad alterna entre 1×, 2× y 3×. Usá la barra espaciadora para iniciar o pausar. Con Esc cerrás la ventana actual.</p>
+ `<p>Elegí 1×, 2× o 3×. Si activás las oleadas automáticas, la siguiente comienza cinco segundos después de terminar la anterior. Usá la barra espaciadora para iniciar o pausar. Con Esc cerrás la ventana actual.</p>
  ${btn('combos','Ver combinaciones')}<div class="credits">Universo de ficción inspirado en el Hospital San Juan de Dios de Costa Rica. Creado por Luis Diego Flores Salazar. Las habilidades son una parodia y no son una guía clínica. El progreso se guarda en este navegador.</div>
  ${btn('close',visibleGame?'Volver a la guardia':'Entendido','gold follow')}`)
 }
@@ -193,7 +207,7 @@ function chooseMission(level,inf=false){
 function startGame(level=0,inf=false,resume=false){
  if(resume&&savedGame)S=savedGame;
  else fresh(level,inf);
- resetChat();clearTimeout(evTimer);clearTimeout(toastTimer);
+ autoLeft=null;autoDisplay=-1;resetChat();clearTimeout(evTimer);clearTimeout(toastTimer);
  slotSel=-1;docSel=-1;fx.length=0;
  closeDialog();visibleGame=true;home.hidden=true;screenGame.hidden=false;
  note.hidden=get('chat').hidden=get('event').hidden=true;window.scrollTo(0,0);
@@ -272,7 +286,13 @@ function hud(){
  const set=(id,value)=>{const el=get(id);if(el.textContent!==String(value))el.textContent=value};
  set("stage",S.infinite?"Infinito":(S.level+1)+" · "+maps[S.map].name);
  set("clock",clockText()+(window.innerWidth>800&&!S.infinite?" · "+levels[S.level]:"")+(window.innerWidth>800?" · Equipo "+teamLevel():""));
- set('cash',S.cash);set('beds',S.beds);set('wave',(S.phase==='prep'?S.w+1:S.w)+(S.infinite?'':'/'+S.total));set('speed',profile.speed+'×');
+ set('cash',S.cash);set('beds',S.beds);set('wave',(S.phase==='prep'?S.w+1:S.w)+(S.infinite?'':'/'+S.total));
+ for(const b of get('speeds').querySelectorAll('button'))b.setAttribute('aria-pressed',Number(b.dataset.val)===profile.speed);
+ const auto=get('autowaves');
+ auto.setAttribute('aria-pressed',profile.autoWaves);
+ set('autowaves','Oleadas automáticas: '+(profile.autoWaves?'ON':'OFF'));
+ set('countdown',autoDisplay>0?'Siguiente oleada en '+autoDisplay+' s':'');
+ get('countdown').hidden=autoDisplay<=0;
  const go=get('go'),wave=S.phase==='wave';
  go.classList.toggle('running',wave);
  if(wave){
@@ -339,7 +359,8 @@ function doAction(a,v){
  case "chat":chatHistory();break;
  case "restart":show("restart","¿Reiniciar la guardia?",'<p>Se perderá el avance de esta partida. Tus estrellas y logros se conservan.</p>'+btn("new","Reiniciar","gold",S.infinite?-1:S.level)+btn('close','Cancelar'));break;
  case "deselect":slotSel=docSel=-1;renderPanel();break;
- case "speed":profile.speed=profile.speed%3+1;hud();save();break;
+ case "speed":if([1,2,3].includes(v)){profile.speed=v;hud();save()}break;
+ case "auto":profile.autoWaves=!profile.autoWaves;autoLeft=null;autoDisplay=-1;hud();save();break;
  case "slot":pickSlot(v);break;
  case "doc":pickDoc(v);break;
  case "upgrade":
@@ -352,7 +373,7 @@ function doAction(a,v){
  case "wave":
    if(S.phase==='wave')pauseMenu();
    else if(!launch())toast('Elegí un médico y tocá un puesto + para empezar.');
-   else{slotSel=docSel=-1;refresh()}
+   else{autoLeft=null;autoDisplay=-1;slotSel=docSel=-1;refresh()}
    break;
  case "power":
    if(!powerup(v)){
@@ -393,11 +414,17 @@ function beep(hz,secs=.13,wave='sine',volume=.09,delay=0,to=0){
  v.gain.setValueAtTime(.001,t);v.gain.linearRampToValueAtTime(volume,t+.009);v.gain.exponentialRampToValueAtTime(.0001,t+secs);
  a.connect(v);v.connect(master);a.start(t);a.stop(t+secs+.03)
 }
-function noise(k,i=0){
+function noise(k,i=0,lv=1){
  if(!profile.sound||!ac)return;
  if(k==='shot'){
   if(ac.currentTime-lastNote<.108)return;lastNote=ac.currentTime;
-  const f=[494,740,587,659,392,330,784][i];beep(f,.12,i===6?"square":"triangle",.047,0,f*(i%2?1.5:.6))
+  const f=[494,740,587,659,392,330,784][i], ratio=[.6,1.6,1.2,.88,.49,.73,2.1][i];
+  beep(f,.11+lv*.006,['triangle','sine','square','sine','triangle','sine','sawtooth'][i],.032,0,f*ratio);
+  if(lv>=5)beep(f*(i%2?1.5:2),.13,'sine',.026,.039,f*.93);
+  if(lv>=9)beep(f*.48,.19,'triangle',.026,.064,f*.31)
+ }else if(k==='haunt'){
+  beep(126,.92,'sine',.064,0,73);beep(179,1.15,'triangle',.025,.17,103);
+  if(i)beep(211,.8,'sine',.04,.46,68);
  }else if(k==='tap')beep(510,.078,'triangle',.08,0,652);
  else if(k==='clear')beep(889,.12,'sine',.068,0,1155);
  else if(k==='bad')beep(268,.4,'triangle',.24,0,75);
@@ -416,8 +443,13 @@ function music(){
 }
 eventsOut=(k,v,q,i,lv)=>{
  switch(k){
- case "shot":effects("shot",v.x,v.y-21,color(i),"",q.x,q.y-15,i,i===1?.29:.19);noise("shot",i);break;
- case "clear":effects("number",v.x,v.y-30,"#ffdf60","+"+q);effects("ring",v.x,v.y,"#6fffce");noise("clear");break;
+ case "shot":effects("shot",v.x,v.y-21,color(i),String(lv),q.x,q.y-15,i,i===1?.29:.23);noise("shot",i,lv);break;
+ case "impact":
+   effects("impact",v.x,v.y-13,color(i),String(lv.lv),0,0,i,.36);
+   effects(lv.critical?"critical":"number",v.x-8+(v.i%4)*5,v.y-35,lv.critical?"#ffdd86":"#e4fbff",String(q),0,0,i,.67);
+   break;
+ case "clear":effects("number",v.x+14,v.y-20,"#81ffd7","+"+q);effects("discharge",v.x,v.y,"#6fffce","",Math.sign(v.dir)||1,0,v.type,.7);noise("clear");break;
+ case "haunt":noise("haunt",v.secret?1:0);if(v.secret)banner("Evento secreto · Ronda de medianoche",4500);break;
  case "leak":effects("number",Math.max(30,Math.min(771,v.x)),v.y-30,"#ff929a","−"+(v.type===3?4:v.type===2?2:1));noise('bad');break;
  case 'build':case 'upgrade':case 'sell':
    effects("ring",v.x,v.y-15,color(v.id));noise(k==='sell'?'tap':'up');
@@ -466,6 +498,7 @@ function loop(ts){
  const dt=Math.min(.1,Math.max(0,(ts-last)/1000));last=ts;
  if(visibleGame&&S&&!paused){
   presentLine(dt);
+  tickAuto(dt);
   if(S.phase==="wave"){
    let time=dt*profile.speed;
    while(time>0){const d=Math.min(1/45,time);step(d);time-=d;if(S.phase!=='wave')break}
@@ -480,7 +513,7 @@ function loop(ts){
 window.addEventListener("pagehide",save);
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
-   if(visibleGame&&!paused&&S?.phase==='wave')pauseMenu();
+   if(visibleGame&&!paused&&(S?.phase==='wave'||autoLeft!==null))pauseMenu();
    save();if(ac?.state==='running')ac.suspend().catch(()=>{})
  }
 });
