@@ -67,7 +67,7 @@ function marianaStep(dt,random=Math.random,active=true){
   m.exit=1.5;eventsOut('mariana','exit','Mariana: «Me guardan las sábanas. ¡Buen turno!»');return;
  }
  if(m.enter)return;
- if(S.haunt&&!m.sawGhost){
+ if(S.haunt&&!m.sawGhost&&S.haunt.duration-S.haunt.remaining>=.18*(profile.speed||1)){
   m.sawGhost=true;
   if(random()<marianaRules.secretChance)marianaCast('supernatural',m);
  }else if(!S.haunt)m.sawGhost=false;

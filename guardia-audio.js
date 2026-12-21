@@ -60,7 +60,7 @@
   function newTrack(ac,bus) {
     const mix=channel(ac,bus);
     const t={bus,mix,bed:channel(ac,mix),rhythm:channel(ac,mix),shade:channel(ac,mix),
-      featured:channel(ac,mix),start:ac.currentTime+.04,step:0,key:""};
+      featured:channel(ac,mix),warning:channel(ac,mix),introKey:null,start:ac.currentTime+.04,step:0,key:""};
     tracks.set(ac,t);
     return t;
   }
@@ -91,6 +91,12 @@
       const n=[fifth,extension,third+12,r+12][(Math.floor(beat/4)+bar+style)%4];
       note(ac,t.rhythm,at,n,.42,.038,"triangle");
     }
+    if(scene.warning){
+      // A half-step/tritone motif stays in its own bus over the running score.
+      const motif=[41,42,48,47,42,36,37,47];
+      if(tick%2===0)note(ac,t.warning,at,motif[Math.floor(tick/2)%motif.length],.74,.104,"triangle",.095,-9);
+      if(tick%4===1)note(ac,t.warning,at,65+(tick%8===1?0:1),.89,.045,"sine",.26,7);
+    }
     if(scene.ghost&&[0,7,12].includes(beat)){
       const n=r+(beat===7?6:0)+12;
       note(ac,t.shade,at,n,1.34,.068,"sine",.22,-11);
@@ -112,20 +118,32 @@
     }
     const now=ac.currentTime,phase=game?.phase,live=!!visible&&!!game;
     const wave=phase==="wave";
-    const ghost=live&&!!game.haunt;
+    const ghost=live&&wave&&!!game.haunt;
+    const warning=live&&wave&&Number(game.hauntPrelude)>0;
+    const introKey=warning&&!paused?game:null;
+    if(introKey!==t.introKey){
+      t.introKey=introKey;
+      if(introKey&&game.hauntPrelude>2.4){
+        // Immediate musical downbeat, then the motifs at the next score tick.
+        note(ac,t.warning,now+.01,35,1.52,.129,"triangle",.16,-8);
+        note(ac,t.warning,now+.085,41,1.61,.068,"sine",.32,9);
+        note(ac,t.warning,now+.21,42,1.55,.055,"sine",.38,-7);
+      }
+    }
     const event=game?.mariana;
     const mariana=live&&!!(game.marianaActive||event===true||event?.active===true||
       event?.phase==="active"||event?.state==="active"||event?.status==="active"||
       Number(event?.activeFor)>0||Number(event?.activeLeft)>0||Number(event?.remaining)>0);
     const offer=live&&!mariana&&Number(game.marOffer)>0;
     const style=((Number(game?.level)||0)%5+5)%5;
-    const key=[live,phase,!!paused,!!game?.boss,ghost,mariana,offer].join("/");
+    const key=[live,phase,!!paused,!!game?.boss,ghost,warning,mariana,offer].join("/");
     if(key!==t.key){
       t.key=key;
       ramp(t.mix,live?(paused?.53:1):0,now,.29);
-      ramp(t.bed,ghost?.54:mariana?.59:wave?.68:.94,now,.46);
-      ramp(t.rhythm,paused?.15:ghost?.26:mariana?.69:wave?(game.boss?.96:.63):.24,now,.45);
-      ramp(t.shade,ghost?(paused?.36:.88):0,now,.35);
+      ramp(t.bed,warning?.35:ghost?.37:mariana?.59:wave?.68:.94,now,.32);
+      ramp(t.rhythm,paused?.15:warning?.14:ghost?.21:mariana?.69:wave?(game.boss?.96:.63):.24,now,.28);
+      ramp(t.shade,ghost?(paused?.24:.95):0,now,.26);
+      ramp(t.warning,warning&&!paused?1:0,now,warning&&!paused?.13:.19);
       ramp(t.featured,mariana?(paused?.4:.89):offer?.28:0,now,.48);
     }
     // When RAF sleeps for a hidden tab, leap to the current beat without replaying the backlog.
@@ -133,13 +151,40 @@
     if(!live)return;
     while(t.start+t.step*grid<now+.125){
       const index=t.step++;
-      schedule(ac,t,t.start+index*grid,index,{ghost,mariana,offer},style);
+      schedule(ac,t,t.start+index*grid,index,{ghost,warning:warning&&!paused,mariana,offer},style);
     }
   };
   function interval(state,key,at,seconds){
     if(at-(state[key]??-Infinity)<seconds)return false;
     state[key]=at;
     return true;
+  }
+  // Original "aaah": one voiced source through vocal formants, with a breath layer.
+  function scream(ac,bus,at,secret){
+    const l=.71, env=ac.createGain(), v=ac.createOscillator();
+    env.gain.setValueAtTime(0,at);
+    env.gain.linearRampToValueAtTime(secret?.33:.28,at+.035);
+    env.gain.linearRampToValueAtTime(.19,at+.20);
+    env.gain.exponentialRampToValueAtTime(.0001,at+l);
+    env.connect(bus);
+    v.type='sawtooth';
+    for(const [t,p] of [[0,366],[.077,771],[.17,639],[.29,679],[.43,549],[.59,409],[l,297]]){
+      if(!t)v.frequency.setValueAtTime(p,at);else v.frequency.exponentialRampToValueAtTime(p,at+t);
+    }
+    const wobble=ac.createOscillator(), depth=ac.createGain();
+    wobble.type='sine';wobble.frequency.value=22;depth.gain.value=19;
+    wobble.connect(depth);depth.connect(v.frequency);wobble.start(at);wobble.stop(at+l+.02);
+    const nodes=[];
+    for(const [from,to,q,vol] of [[960,753,3.3,.84],[1590,1370,4.2,.49],[2775,2320,5.1,.24]]){
+      const band=ac.createBiquadFilter(), weight=ac.createGain();
+      band.type='bandpass';band.Q.value=q;
+      band.frequency.setValueAtTime(from,at);band.frequency.exponentialRampToValueAtTime(to,at+l);
+      weight.gain.value=vol;v.connect(band);band.connect(weight);weight.connect(env);nodes.push(band,weight);
+    }
+    v.onended=()=>{v.disconnect();wobble.disconnect();depth.disconnect();for(const n of nodes)n.disconnect();env.disconnect()};
+    v.start(at);v.stop(at+l+.025);
+    noise(ac,bus,at+.008,.064,.44,1550);
+    noise(ac,bus,at+.012,.038,.23,3230);
   }
   window.guardiaSfx=function guardiaSfx(ac,bus,key,id=0,level=1){
     if(!ac||!bus||ac.state!=="running")return false;
@@ -163,6 +208,7 @@
       }
       case "haunt":
         if(interval(last,key,now,.55)){
+          scream(ac,bus,now,Boolean(id));
           air(.49,.093,465,0,true);
           hit(136,68,1.06,.117,"sine",0,.13);
           hit(207,109,.92,.048,"triangle",.22,.23);

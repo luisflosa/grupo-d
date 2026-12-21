@@ -1,5 +1,5 @@
 "use strict";
-const MAXBEDS=8;
+const MAXBEDS=8,HAUNT_PRELUDE=3.2;
 const waveTotal=level=>10+2*Math.floor(level/5);
 const teamLevel=()=>1+Math.min(35,Math.floor((profile.stats.waves||0)/10));
 const startingBonus=()=>5*(teamLevel()-1);
@@ -29,8 +29,17 @@ function ghostStep(dt){
   if(S.haunt.remaining<=0)S.haunt=null;
   return;
  }
- S.hauntIn-=dt;
- if(S.hauntIn>0||S.w<3||S.w-S.hauntWave<3)return;
+ if(S.hauntPrelude>0){
+  // Simulation time is scaled; the suspense cue is paced in wall-clock play seconds.
+  S.hauntPrelude=Math.max(0,S.hauntPrelude-dt/(profile.speed||1));
+  if(S.hauntPrelude>1e-8)return;
+  S.hauntPrelude=0;
+ }else{
+  S.hauntIn-=dt;
+  if(S.hauntIn>0||S.w<3||S.w-S.hauntWave<3)return;
+  S.hauntPrelude=HAUNT_PRELUDE;
+  return;
+ }
  const secret=!S.secretSeen&&(S.infinite?S.w>=15:S.level>=15)&&Math.random()<.18;
  const duration=secret?5.4:2.7+Math.random()*.6;
  S.haunt={remaining:duration,duration,mode:Math.floor(Math.random()*4),secret};
@@ -414,7 +423,7 @@ function step(dt){
    if(S.event===4)bump('triple');
    bump('waves');
    if(S.w===S.total&&!S.infinite){done(true);return}
-   S.marOffer=0;S.haunt=null;S.areaSkills=[];S.ra=null;S.raPlan=null;S.phase="prep";S.cash+=restPay(S.w);S.evTime=0;S.boost=0;S.freeze=0;
+   S.marOffer=0;S.haunt=null;S.hauntPrelude=0;S.areaSkills=[];S.ra=null;S.raPlan=null;S.phase="prep";S.cash+=restPay(S.w);S.evTime=0;S.boost=0;S.freeze=0;
    for(const t of S.towers){t.cd=0;t.blink=0;t.reload=Math.max(0,t.reload-10)}
    if(S.infinite)profile.best=Math.max(profile.best,S.w);
    eventsOut('rest')

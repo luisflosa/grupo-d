@@ -404,7 +404,7 @@ function artNun(g,now){
  const h=S.haunt;if(!h||!Number.isFinite(h.remaining)||h.remaining<=0)return;
  const k=artLimit(1-h.remaining/(h.duration||4),0,1);
  const m=Math.max(0,Math.min(3,h.mode|0));
- const v=Math.min(1,k*8,(1-k)*7);
+ const v=Math.min(1,.50+k*8,(1-k)*7);
  const where=[[670,237,1],[95,72,.63],[395,235,1.28],[65+k*670,255,1.03]];
  const [x,y,scale]=where[m];
  g.save();
