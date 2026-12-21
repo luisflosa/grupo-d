@@ -99,7 +99,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="grupo-d-release" content="arcade-10">
+<meta name="grupo-d-release" content="arcade-11">
 <meta name="theme-color" content="#081638"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Grupo D">
@@ -529,6 +529,7 @@ img.face{image-rendering:auto}
  border:1px solid #5c8295;border-radius:8px;background:#152c46;color:#d6f4fa;font-size:.71rem;white-space:nowrap}
 #home #reload-game:disabled{opacity:.6}
 @media(max-width:420px){#home footer{gap:5px}#home #reload-game{margin-inline:3px;font-size:.64rem;padding-inline:4px}#home footer>span{font-size:.69rem}}
+#jose-status{position:absolute;z-index:3;bottom:9%;right:2%;padding:4px 8px;background:#392a38eb;border:1px solid #fcc188;border-radius:999px;color:#fff0d1;font-size:.73rem;pointer-events:none;font-variant-numeric:tabular-nums}
 
 </style>
 </head>
@@ -603,6 +604,7 @@ img.face{image-rendering:auto}
           <div><span id="mariana-clock"></span><button data-act="mariana" class="gold">Activar a Mariana</button></div>
         </section>
         <div id="mariana-status" hidden></div>
+        <div id="jose-status" hidden></div>
       </div>
     </div>
     <aside id="panel">
@@ -995,7 +997,7 @@ function launch(){
  }
  S.count=n;S.interval=window/(n-1);
  eventsOut('launch');
- guardiaLaunch();marianaWave();eventsOut('session');
+ guardiaLaunch();marianaWave();joseWave();eventsOut('session');
  return true;
 }
 function treat(e,points,source=-1,lv=1){
@@ -1019,7 +1021,7 @@ function treat(e,points,source=-1,lv=1){
 }
 function fire(t,targets){
  const id=t.id, lv=t.lv, a=t.path===0, b=t.path===1, doc=docs[id],prime=targets[0];
- let power=doc.hit*impact[lv]*marianaMultiplier(t),delay=doc.delay;
+ let power=doc.hit*impact[lv]*marianaMultiplier(t)*josePower(t),delay=doc.delay;
  t.blink=.2;t.shots++;t.aim=prime.x<t.x?-1:1;
  const area=(target,range)=>S.enemies.filter(e=>e!==target&&e.hp>0&&meters(e,target)<range);
  const apply=(e,amount,position=t)=>{
@@ -1074,7 +1076,7 @@ function fire(t,targets){
  if(id===0&&hasLink(4))delay/=1.5;
  if(S.evTime&&S.event===1)delay*=1.45;
  if(S.boost>0)delay*=.53;
- t.cd=delay;
+ t.cd=delay*joseDelay(t);
 }
 function ultimate(t){
  if(!t||guardiaAway(t)||t.lv<6||t.reload>0||S.phase!=="wave"||!S.enemies.length)return false;
@@ -1114,7 +1116,7 @@ function done(won){
 function step(dt){
  if(!S||S.phase!=='wave')return;
  S.t+=dt;S.timer-=dt;S.waveClock=(S.waveClock||0)+dt;
- ghostStep(dt);guardiaStep(dt);marianaStep(dt);
+ ghostStep(dt);guardiaStep(dt);marianaStep(dt);joseStep(dt);
  for(let k of ["boost","freeze","evTime"])S[k]=Math.max(0,S[k]-dt);
  if(S.timer<=0&&S.queue.length){
    const e=S.queue.shift();updateXY(e);S.enemies.push(e);
@@ -1503,6 +1505,10 @@ function drawFX(dt,now){
   if(o.age>=o.dur){fx.splice(i,1);continue}
   let {x,y,x2,y2,c,kind,id,text}=o,k=o.age/o.dur;
   g.save();g.globalAlpha=Math.min(1,2-k*2);
+  if(kind==='jose-toast'){
+   joseMug(g,x,y-25*k,1-k*.45,now,calm);
+   g.restore();continue
+  }
   if(kind==='comic-hit'&&comicHit(g,o,k,calm)){g.restore();continue}
   if(kind.startsWith('mar-')){drawMarianaEffect(g,o,k,calm);g.restore();continue}
   if((kind==='shot'&&advancedShot(g,o,k,calm))||(kind==='impact'&&advancedImpact(g,o,k,calm))
@@ -1796,6 +1802,7 @@ function drawFrame(now,dt=0){
    const d=docs[t.id],away=guardiaAway(t),pose={attack:Math.max((t.blink||0)*5,(t.windup||0)*5),
     celebrate:Math.min(1,t.celebrate||0),fatigue:S.phase==='prep'?.30:0};
    if(!away)livingDoctor(g,t,now,calm,pose);
+   if(t.joseCup>0&&!away)joseMug(g,x+25,y-23,.61,now,calm);
    if(!away&&t.talking>0&&profile.quality!=='baja'){
     hdBox(g,x+15,y-54,20,13,5,'#203957',d.c);print(g,'···',x+25,y-46,'#e4fcff',12);
    }
@@ -1826,6 +1833,7 @@ function drawFrame(now,dt=0){
    if(boss||p.shield)print(g,boss?'★':'?',x,y-h-8,'#ffdf47',20,"#182549");
  }
  guardiaDraw(g,now,calm);
+ if(S.jose)drawJose(g,S.jose,now,calm);
  if(S.mariana)drawMariana(g,S.mariana,now,calm);
  drawFX(dt,now);
  if(S.haunt&&S.haunt.mode!==2){cinemaNun(g,now,S.haunt,calm);artNun(g,now)}
@@ -3830,6 +3838,247 @@ function comicHit(g,o,k,reduced){return comicGuardiaArt.hit(g,o,k,reduced)}
 
 </script><script>
 "use strict";
+// Visiting neurologist, not a purchasable tower. Timers count game seconds.
+const joseRules=Object.freeze({chance:.10,cooldown:5,bonus:12,power:1.22,delay:.89});
+const joseSay={
+ arrival:'¡Buenas! ¿Hay café? Vengo bajando de la UCI.',
+ deliver:'Uno para cada quien. ¡Que todavía queda guardia!',
+ tape:'¿Tienen cinta adhesiva? Se me ocurrió un juego con unos amigos.',
+ depart:'¡Pura vida, equipo!'
+};
+const joseLift=[448,91],joseCounter=[332,116];
+function joseWave(random=Math.random){
+ const n=(profile.joseWaves||0)+1;profile.joseWaves=n;
+ // Give everyone one early introduction, then leave his later visits up to chance.
+ const debut=!profile.joseSeen&&S.w>=2;
+ if(S.jose||S.josePlan||n-(profile.joseLast??-6)<joseRules.cooldown||(!debut&&(!profile.joseSeen||random()>=joseRules.chance)))return false;
+ S.josePlan={left:debut?4:5+random()*11};return true;
+}
+function joseTarget(t){
+ return guardiaTowerPosition(t)||[t.x,t.y];
+}
+function joseWalk(j,x,y,phase,hold=0){
+ const d=Math.hypot(x-j.x,y-j.y);
+ j.ax=j.x;j.ay=j.y;j.bx=x;j.by=y;j.motion=Math.max(.22,Math.min(2,d/240));
+ j.hold=hold;j.age=0;j.phase=phase;j.face=x<j.x?-1:1;
+ j.bob=0;
+}
+function joseStart(){
+ if(!S.towers.length){S.josePlan=null;return}
+ profile.joseLast=profile.joseWaves;profile.joseSeen=true;S.josePlan=null;
+ const j=S.jose={x:joseLift[0],y:55,face:-1,bob:0,phase:'arrival',line:joseSay.arrival,visited:[],target:null,servings:0};
+ joseWalk(j,...joseCounter,'arrival',1.65);
+ eventsOut('jose','arrival',j.line);
+}
+function joseNext(j){
+ const candidates=S.towers.filter(t=>!j.visited.includes(t.slot+':'+t.id))
+  .sort((a,b)=>Math.hypot(j.x-a.x,j.y-a.y)-Math.hypot(j.x-b.x,j.y-b.y));
+ const t=candidates[0];
+ if(t){
+  j.target={id:t.id,slot:t.slot};j.visited.push(t.slot+':'+t.id);
+  const [x,y]=joseTarget(t);
+  joseWalk(j,Math.min(764,x+19),Math.min(500,y+8),'deliver',.25);
+  return;
+ }
+ if(j.servings){
+  // Everyone just served starts the full bonus window together.
+  for(const t of S.towers)if(j.visited.includes(t.slot+':'+t.id))t.joseBuzz=joseRules.bonus;
+  S.joseBuff=joseRules.bonus;
+  eventsOut('jose','boost','Café de Neurología · +22 % de potencia durante 12 s');
+ }
+ j.target=null;j.line=joseSay.tape;
+ joseWalk(j,Math.min(747,j.x+32),Math.max(100,j.y-23),'tape',2.25);
+ eventsOut('jose','tape',j.line);
+}
+function joseStep(dt,active=true){
+ if(active){
+  if(S.josePlan&&!S.jose){
+   S.josePlan.left-=dt;
+   if(S.josePlan.left<=0)joseStart();
+  }
+  S.joseBuff=Math.max(0,(S.joseBuff||0)-dt);
+ }
+ for(const t of S.towers){
+  if(active)t.joseBuzz=Math.max(0,(t.joseBuzz||0)-dt);
+  t.joseCup=Math.max(0,(t.joseCup||0)-dt);
+ }
+ const j=S.jose;if(!j)return;j.age+=dt;
+ const p=Math.min(1,j.age/j.motion),q=p*p*(3-2*p);
+ j.x=j.ax+(j.bx-j.ax)*q;j.y=j.ay+(j.by-j.ay)*q;
+ j.bob=p<1?Math.sin(j.age*18)*2.1:0;
+ if(j.age<j.motion+j.hold)return;
+ if(j.phase==='arrival'){
+  j.line=joseSay.deliver;eventsOut('jose','deliver',j.line);joseNext(j);
+ }else if(j.phase==='deliver'){
+  const t=S.towers.find(t=>t.id===j.target?.id&&t.slot===j.target?.slot);
+  if(t){
+   const xy=joseTarget(t);
+   t.joseCup=12;t.celebrate=Math.max(t.celebrate||0,1.1);j.servings++;
+   eventsOut('jcup',t,xy);
+  }
+  joseNext(j);
+ }else if(j.phase==='tape'){
+  j.line=joseSay.depart;
+  joseWalk(j,...joseLift,'depart');eventsOut('jose','depart',j.line);
+ }else if(j.phase==='depart')S.jose=null;
+}
+function josePower(t){return t.joseBuzz>0?joseRules.power:1}
+function joseDelay(t){return t.joseBuzz>0?joseRules.delay:1}
+function joseMug(g,x,y,scale=1,now=0,reduced=false){
+ g.save();g.translate(x,y);g.scale(scale,scale);
+ g.lineWidth=1.7;g.strokeStyle='#f5deab';g.beginPath();g.ellipse(8,0,5.3,4,0,0,Math.PI*2);g.stroke();
+ g.fillStyle='#fff1c9';g.beginPath();g.roundRect(-9,-7,18,15,4);g.fill();
+ g.fillStyle='#5d3428';g.beginPath();g.ellipse(0,-6,7.3,2.8,0,0,Math.PI*2);g.fill();
+ if(!reduced){
+  g.strokeStyle='#c4fcfbda';g.lineWidth=1.4;g.beginPath();
+  g.moveTo(-3,-11);g.quadraticCurveTo(-6+Math.sin(now*4)*3,-15,-2,-19);
+  g.moveTo(3,-10);g.quadraticCurveTo(7+Math.sin(now*4+1)*3,-14,3,-18);g.stroke();
+ }
+ g.restore();
+}
+
+</script><script>
+"use strict";
+// Guest animation only. José's event state is owned by the game engine.
+const joseInk='#131f34',joseBlue='#4cbded',joseIvory='#fff2d5';
+const joseM='moveTo',joseL='lineTo',joseQ='quadraticCurveTo',joseC='bezierCurveTo',joseZ='closePath';
+function josePath(g,p,fill,line='',w=1){
+ g.beginPath();for(const [m,...a] of p)g[m](...a);
+ if(fill){g.fillStyle=fill;g.fill()}
+ if(line){g.lineWidth=w;g.strokeStyle=line;g.lineCap='round';g.lineJoin='round';g.stroke()}
+}
+function joseOval(g,x,y,rx,ry,c,line=''){
+ g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=c;g.fill();
+ if(line){g.lineWidth=.8;g.strokeStyle=line;g.stroke()}
+}
+function joseGrad(g,x,y,u,v,a,b){
+ const z=g.createLinearGradient(x,y,u,v);z.addColorStop(0,a);z.addColorStop(1,b);return z;
+}
+function joseBox(g,x,y,w,h,r,c,line=''){
+ g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=c;g.fill();
+ if(line){g.lineWidth=1;g.strokeStyle=line;g.stroke()}
+}
+function joseText(g,text,x,y,size,c,align='center'){
+ g.fillStyle=c;g.textAlign=align;g.textBaseline='alphabetic';g.font='800 '+size+'px Guard,system-ui,sans-serif';g.fillText(text,x,y);
+}
+let josePortrait;
+function joseGetPortrait(){
+ if(josePortrait)return josePortrait;
+ const c=josePortrait=document.createElement('canvas');c.width=166;c.height=189;
+ const g=c.getContext('2d');g.scale(2,2);g.translate(42,64);
+ const hair=joseGrad(g,-14,-58,13,-40,'#69504e','#292434'),skin=joseGrad(g,-14,-49,15,-30,'#ffc89b','#ad6657');
+ const white=joseGrad(g,-24,-22,22,14,'#f7fcff','#a3bed8'),scrub=joseGrad(g,-5,-28,8,20,'#3ca9bd','#21467a');
+ // Original illustrated, visibly stylized guest, with blue UCI scrubs and neurological badge.
+ josePath(g,[[joseM,-8,-26],[joseC,-21,-25,-25,-23,-28,-11],[joseL,-27,16],[joseQ,-16,21,-4,15],[joseL,0,10],[joseL,6,15],[joseQ,16,21,28,14],[joseL,27,-11],[joseQ,25,-24,9,-26],[joseZ]],white,joseInk,1.25);
+ josePath(g,[[joseM,-8,-27],[joseQ,0,-21,8,-27],[joseL,12,10],[joseQ,0,15,-12,11],[joseZ]],scrub,'#2d5480',.8);
+ josePath(g,[[joseM,-9,-26],[joseL,-18,-21],[joseL,-12,-16],[joseL,-17,-12],[joseL,-6,0],[joseM,9,-26],[joseL,19,-21],[joseL,13,-15],[joseL,17,-11],[joseL,7,0]],'','#7995b1',1);
+ josePath(g,[[joseM,-8,-25],[joseQ,-12,-14,-6,-9],[joseQ,1,-8,4,-15],[joseM,11,-24],[joseQ,14,-18,12,-13],[joseL,12,-10]],'',joseInk,1.3);
+ joseOval(g,12,-8.8,2,2,'#a4d6ec',joseInk);joseOval(g,12,-8.8,.75,.75,joseBlue);
+ joseBox(g,-23,-4,11,11,2,'#c4dbe7','#7899b0');joseBox(g,14,-2,9,10,2,'#c7ddef','#7899b0');
+ josePath(g,[[joseM,17,3],[joseL,17,-4]],'',joseBlue,1.3);
+ joseBox(g,-20,-14,12,7,1.7,'#1b4773','#c8f1ff');joseText(g,'UCI',-14,-9,4.8,'#e4f7ff');
+ josePath(g,[[joseM,-7,-35],[joseL,7,-35],[joseL,9,-26],[joseQ,2,-18,-8,-24],[joseZ]],skin,'#8e5258',.8);
+ joseOval(g,-16,-43,3.65,4.5,skin,'#965967');joseOval(g,17,-43,3.4,4.6,skin,'#965967');
+ josePath(g,[[joseM,-16,-49],[joseC,-16,-62,14,-62,17,-49],[joseC,20,-37,11,-29,1,-28],[joseC,-10,-29,-17,-36,-16,-49],[joseZ]],skin,'#884d56',1);
+ josePath(g,[[joseM,-16,-46],[joseC,-23,-52,-18,-59,-14,-58],[joseQ,-13,-64,-6,-60],[joseQ,1,-65,6,-60],[joseQ,16,-63,18,-55],[joseQ,22,-53,16,-45],[joseL,13,-50],[joseQ,9,-46,5,-53],[joseQ,-2,-48,-7,-52],[joseQ,-12,-47,-15,-50],[joseZ]],hair,joseInk,1);
+ josePath(g,[[joseM,-13,-54],[joseQ,-9,-58,-4,-57],[joseM,-1,-55],[joseQ,4,-58,8,-57]],'','#a96f61',.8);
+ for(const x of [-7.7,7.8]){
+  josePath(g,[[joseM,x-3,-48],[joseQ,x,-50,x+3,-48.2]],'','#694251',1.25);
+  joseOval(g,x,-44.5,3.1,1.9,'#fff6e7');joseOval(g,x+.6,-44.5,1.3,1.55,'#384055');joseOval(g,x+.9,-45,.4,.4,'#fff');
+  joseOval(g,x,-44.4,4.4,3.2,'#d7f5ff21','#3b5577');
+ }
+ josePath(g,[[joseM,-3.3,-44],[joseQ,0,-46,3.4,-44],[joseM,-12,-44],[joseL,-15,-46],[joseM,12,-44],[joseL,15,-46]],'','#334761',.95);
+ josePath(g,[[joseM,0,-43],[joseQ,0,-40,-1.25,-39.5],[joseQ,0,-38,2.5,-39.6]],'','#a55f5e',.65);
+ joseOval(g,-9,-39,2.1,1.1,'#e9958266');joseOval(g,10,-39,2.15,1.1,'#e9958266');
+ josePath(g,[[joseM,-5,-35],[joseQ,0,-33.6,6,-36.1],[joseQ,2,-29.7,-5,-35],[joseZ]],'#75374f');
+ josePath(g,[[joseM,-3.5,-34.6],[joseQ,.2,-33.8,3.7,-34.7]],'','#fff0e3',.65);
+ return c;
+}
+function joseCup(g,x,y,scale=1,now=0,reduced=false){
+ g.save();g.translate(x,y);g.scale(scale,scale);
+ josePath(g,[[joseM,5,-4],[joseQ,11,-4,10,0],[joseQ,9,4,5,3]],'','#e2e7f2',1.45);
+ josePath(g,[[joseM,-6,-5],[joseL,6,-5],[joseQ,6,3,3,5],[joseQ,0,7,-4,4],[joseQ,-6,1,-6,-5],[joseZ]],joseGrad(g,-6,-5,6,4,'#fff5dd','#c4816b'),joseInk,.85);
+ joseOval(g,0,-5,5.5,1.8,'#905e50','#edcfac');
+ joseOval(g,0,-5,3.8,1.1,'#442938');
+ if(!reduced){
+  for(let i=0;i<2;i++){
+   const p=(now*.8+i*.53)%1;g.globalAlpha=1-p;
+   josePath(g,[[joseM,-2+i*4,-8-p*3],[joseQ,-5+i*4,-11-p*4,-1+i*4,-14-p*5]],'','#fff2d9',.8);
+  }
+ }
+ g.restore();
+}
+function joseTape(g,x,y,now,reduced){
+ g.save();g.translate(x,y);g.rotate(reduced?-.25:Math.sin(now*5)*.35);
+ joseOval(g,0,0,8.1,7.4,'#f8dbab',joseInk);joseOval(g,0,0,4.1,3.6,'#865d61','#ffedc2');
+ josePath(g,[[joseM,5.8,1.5],[joseQ,9,2,13,4],[joseL,10,7],[joseL,5.6,5],[joseZ]],'#f6d99c','#bd946f',.7);
+ g.restore();
+}
+function joseBubble(g,x,y,line,phase){
+ if(!line)return;
+ const W=Number.isFinite(g.canvas?.width)?Math.min(800,g.canvas.width):800;
+ g.save();g.font='800 13px Guard,system-ui,sans-serif';
+ const words=String(line).split(/\s+/u).filter(Boolean),lines=[];let span='';
+ for(const word of words){
+  const add=span?span+' '+word:word;
+  if(span&&g.measureText(add).width>220){lines.push(span);span=word}else span=add;
+ }
+ if(span)lines.push(span);
+ const w=Math.max(103,Math.min(240,Math.ceil(Math.max(...lines.map(l=>g.measureText(l).width)))+19)),h=15+lines.length*15;
+ const xx=Math.max(7+w/2,Math.min(W-7-w/2,x)),bubbleY=y-h-74, yy=bubbleY<8?Math.min(540-h,y+32):bubbleY;
+ const tip=Math.max(xx-w/2+15,Math.min(xx+w/2-15,x));
+ joseBox(g,xx-w/2+1,yy+3,w,h,9,'#101526a9');
+ if(bubbleY>=8)josePath(g,[[joseM,tip-7,yy+h-2],[joseL,tip+6,yy+h-2],[joseL,tip+1,yy+h+9],[joseZ]],'#1f3550',joseBlue,1);
+ joseBox(g,xx-w/2,yy,w,h,8,'#1f3550',phase==='tape'?'#f8cd91':joseBlue);
+ for(let i=0;i<lines.length;i++)joseText(g,lines[i],xx,yy+18+i*15,13,'#fff2db');
+ g.restore();
+}
+function drawJose(g,j,now,reduced=false){
+ if(!j||!Number.isFinite(j.x)||!Number.isFinite(j.y))return;
+ const phase=j.phase||'arrival',moving=phase==='arrival'||phase==='depart',tape=phase==='tape',deliver=phase==='deliver';
+ const dir=j.face==='left'||j.face<0?-1:1,time=Number(now)||0;
+ const stride=reduced||!moving?0:Math.sin(time*11)*4;
+ const bob=reduced?0:Math.max(-5,Math.min(5,Number(j.bob)||0))-Math.abs(stride)*.6;
+ const xx=j.x,yy=j.y;
+ g.save();g.translate(xx,yy);joseOval(g,2,13,22,5,'#0b172ba6');joseOval(g,0,12,13,3,'#090f1ac1');
+ g.translate(0,bob);g.scale(dir,1);
+ for(const side of [-1,1]){
+  const at=side*8,foot=at+side*stride;
+  josePath(g,[[joseM,at-4,0],[joseL,at+4,0],[joseL,foot+3,12],[joseQ,foot,14,foot-4,12],[joseZ]],'#263952',joseInk,.9);
+  joseOval(g,foot+1.65,13,5.7,2.35,'#e4eff1',joseInk);
+ }
+ g.save();g.rotate(reduced?0:tape?-.10:deliver?.09:stride*.015);
+ g.drawImage(joseGetPortrait(),-34,-54,69,79);
+ const reach=deliver?32:31,hy=tape?-30:deliver?-10:-12;
+ josePath(g,[[joseM,17,-15],[joseQ,21,hy+4,reach,hy]],'',joseInk,6.1);
+ josePath(g,[[joseM,17,-15],[joseQ,21,hy+4,reach,hy]],'','#ccdfee',4.85);
+ joseOval(g,reach,hy,3.1,2.5,'#db9a77','#a2675b');
+ if(tape){
+  joseTape(g,reach+6,hy-1,time,reduced);
+ }else{
+  const trayX=reach+3;
+  joseBox(g,trayX-16,hy-2,35,5,2,'#7e4f4f','#2f2937');
+  josePath(g,[[joseM,trayX-13,hy],[joseL,trayX+15,hy]],'','#e0b485',.8);
+  const count=deliver?1:phase==='depart'?0:3;
+  for(let i=0;i<count;i++)joseCup(g,trayX-9+10*i,hy-9,.68,time+i*.3,reduced);
+  if(deliver&&!reduced){
+   const age=(time*1.45)%1,x=trayX+5+age*27,y=hy-9-Math.sin(age*Math.PI)*14;
+   g.globalAlpha=Math.min(1,(1-age)*3);joseCup(g,x,y,.76,time,true);g.globalAlpha=1;
+  }
+ }
+ g.restore();
+ g.restore();
+ if(phase!=='depart'||j.line){
+  const nameX=Math.max(64,Math.min(736,xx));
+  g.save();joseBox(g,nameX-59,yy+17,118,17,7,'#14273cea',joseBlue);
+  joseText(g,'JOSÉ · NEUROLOGÍA',nameX,yy+29,9.6,joseIvory);g.restore();
+ }
+ joseBubble(g,xx,yy,j.line,phase);
+}
+
+
+</script><script>
+"use strict";
 const icons={
  cross:'<path fill="#911e3d" d="M5 1h10v4h4v11h-4v4H5v-4H1V5h4Z"/><path fill="#ff4255" d="M6 1h8v5h5v8h-5v5H6v-5H1V6h5Z"/><path fill="#fff8e8" d="M8 3h4v5h5v4h-5v5H8v-5H3V8h5Z"/>',
  play:'<path d="M3 1h3v2h3v2h3v2h3v2h3v3h-3v2h-3v2H9v2H6v2H3Z"/>',
@@ -4201,6 +4450,8 @@ function hud(){
  const active=!!(S.mariana?.remaining>0);
  get('mariana-notice').hidden=!offer;
  get('mariana-status').hidden=!active;
+ get('jose-status').hidden=!(S.joseBuff>0);
+ if(S.joseBuff>0)set('jose-status','☕ Café de José · '+Math.ceil(S.joseBuff)+' s'+(wave?'':' de combate'));
  if(offer)set('mariana-clock',Math.ceil(S.marOffer)+' s para activar');
  if(active)set('mariana-status','✦ Mariana · '+Math.ceil(S.mariana.remaining)+' s de combate');
  const t=selectedTower();
@@ -4351,6 +4602,13 @@ function music(){if(ac&&gdMusicBus)guardiaMusic(ac,gdMusicBus,S,visibleGame,paus
 eventsOut=(k,v,q,i,lv)=>{
  switch(k){
  case 'session':save();break;
+ case 'jose':
+   if(v==='arrival')comicCue('coffee',-1,1.75);
+   if(v==='boost')noise('up');
+   if(v==='arrival'||v==='deliver'||v==='tape')banner('José · '+q,v==='tape'?3300:2250);
+   save();break;
+ case 'jcup':
+   effects('jose-toast',q[0],q[1]-27,'#ffd295','',0,0,0,1.0);noise('tap');break;
  case 'guardia':
    if(v==='intern')comicCue('intern',-1,2.55);
    if(v==='depart'&&i===5)comicCue('coffee',5,1.95);
@@ -4447,6 +4705,7 @@ function loop(ts){
   marianaOfferStep(realDt);
   S.cameraKick=Math.max(0,(S.cameraKick||0)-dt);
   for(const t of S.towers){t.celebrate=Math.max(0,(t.celebrate||0)-dt);t.talking=Math.max(0,(t.talking||0)-dt)}
+  if(S.phase!=='wave'&&S.jose)joseStep(dt,false);
   if(S.phase!=='wave'&&S.mariana?.exit>0)marianaStep(dt,Math.random,false);
   if(S.phase==="wave"){
    let time=dt*profile.speed;

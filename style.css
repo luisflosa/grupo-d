@@ -416,3 +416,4 @@ img.face{image-rendering:auto}
  border:1px solid #5c8295;border-radius:8px;background:#152c46;color:#d6f4fa;font-size:.71rem;white-space:nowrap}
 #home #reload-game:disabled{opacity:.6}
 @media(max-width:420px){#home footer{gap:5px}#home #reload-game{margin-inline:3px;font-size:.64rem;padding-inline:4px}#home footer>span{font-size:.69rem}}
+#jose-status{position:absolute;z-index:3;bottom:9%;right:2%;padding:4px 8px;background:#392a38eb;border:1px solid #fcc188;border-radius:999px;color:#fff0d1;font-size:.73rem;pointer-events:none;font-variant-numeric:tabular-nums}

@@ -370,6 +370,8 @@ function hud(){
  const active=!!(S.mariana?.remaining>0);
  get('mariana-notice').hidden=!offer;
  get('mariana-status').hidden=!active;
+ get('jose-status').hidden=!(S.joseBuff>0);
+ if(S.joseBuff>0)set('jose-status','☕ Café de José · '+Math.ceil(S.joseBuff)+' s'+(wave?'':' de combate'));
  if(offer)set('mariana-clock',Math.ceil(S.marOffer)+' s para activar');
  if(active)set('mariana-status','✦ Mariana · '+Math.ceil(S.mariana.remaining)+' s de combate');
  const t=selectedTower();
@@ -520,6 +522,13 @@ function music(){if(ac&&gdMusicBus)guardiaMusic(ac,gdMusicBus,S,visibleGame,paus
 eventsOut=(k,v,q,i,lv)=>{
  switch(k){
  case 'session':save();break;
+ case 'jose':
+   if(v==='arrival')comicCue('coffee',-1,1.75);
+   if(v==='boost')noise('up');
+   if(v==='arrival'||v==='deliver'||v==='tape')banner('José · '+q,v==='tape'?3300:2250);
+   save();break;
+ case 'jcup':
+   effects('jose-toast',q[0],q[1]-27,'#ffd295','',0,0,0,1.0);noise('tap');break;
  case 'guardia':
    if(v==='intern')comicCue('intern',-1,2.55);
    if(v==='depart'&&i===5)comicCue('coffee',5,1.95);
@@ -616,6 +625,7 @@ function loop(ts){
   marianaOfferStep(realDt);
   S.cameraKick=Math.max(0,(S.cameraKick||0)-dt);
   for(const t of S.towers){t.celebrate=Math.max(0,(t.celebrate||0)-dt);t.talking=Math.max(0,(t.talking||0)-dt)}
+  if(S.phase!=='wave'&&S.jose)joseStep(dt,false);
   if(S.phase!=='wave'&&S.mariana?.exit>0)marianaStep(dt,Math.random,false);
   if(S.phase==="wave"){
    let time=dt*profile.speed;

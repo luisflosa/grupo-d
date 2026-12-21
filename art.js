@@ -200,6 +200,10 @@ function drawFX(dt,now){
   if(o.age>=o.dur){fx.splice(i,1);continue}
   let {x,y,x2,y2,c,kind,id,text}=o,k=o.age/o.dur;
   g.save();g.globalAlpha=Math.min(1,2-k*2);
+  if(kind==='jose-toast'){
+   joseMug(g,x,y-25*k,1-k*.45,now,calm);
+   g.restore();continue
+  }
   if(kind==='comic-hit'&&comicHit(g,o,k,calm)){g.restore();continue}
   if(kind.startsWith('mar-')){drawMarianaEffect(g,o,k,calm);g.restore();continue}
   if((kind==='shot'&&advancedShot(g,o,k,calm))||(kind==='impact'&&advancedImpact(g,o,k,calm))
@@ -493,6 +497,7 @@ function drawFrame(now,dt=0){
    const d=docs[t.id],away=guardiaAway(t),pose={attack:Math.max((t.blink||0)*5,(t.windup||0)*5),
     celebrate:Math.min(1,t.celebrate||0),fatigue:S.phase==='prep'?.30:0};
    if(!away)livingDoctor(g,t,now,calm,pose);
+   if(t.joseCup>0&&!away)joseMug(g,x+25,y-23,.61,now,calm);
    if(!away&&t.talking>0&&profile.quality!=='baja'){
     hdBox(g,x+15,y-54,20,13,5,'#203957',d.c);print(g,'···',x+25,y-46,'#e4fcff',12);
    }
@@ -523,6 +528,7 @@ function drawFrame(now,dt=0){
    if(boss||p.shield)print(g,boss?'★':'?',x,y-h-8,'#ffdf47',20,"#182549");
  }
  guardiaDraw(g,now,calm);
+ if(S.jose)drawJose(g,S.jose,now,calm);
  if(S.mariana)drawMariana(g,S.mariana,now,calm);
  drawFX(dt,now);
  if(S.haunt&&S.haunt.mode!==2){cinemaNun(g,now,S.haunt,calm);artNun(g,now)}

@@ -207,7 +207,7 @@ function launch(){
  }
  S.count=n;S.interval=window/(n-1);
  eventsOut('launch');
- guardiaLaunch();marianaWave();eventsOut('session');
+ guardiaLaunch();marianaWave();joseWave();eventsOut('session');
  return true;
 }
 function treat(e,points,source=-1,lv=1){
@@ -231,7 +231,7 @@ function treat(e,points,source=-1,lv=1){
 }
 function fire(t,targets){
  const id=t.id, lv=t.lv, a=t.path===0, b=t.path===1, doc=docs[id],prime=targets[0];
- let power=doc.hit*impact[lv]*marianaMultiplier(t),delay=doc.delay;
+ let power=doc.hit*impact[lv]*marianaMultiplier(t)*josePower(t),delay=doc.delay;
  t.blink=.2;t.shots++;t.aim=prime.x<t.x?-1:1;
  const area=(target,range)=>S.enemies.filter(e=>e!==target&&e.hp>0&&meters(e,target)<range);
  const apply=(e,amount,position=t)=>{
@@ -286,7 +286,7 @@ function fire(t,targets){
  if(id===0&&hasLink(4))delay/=1.5;
  if(S.evTime&&S.event===1)delay*=1.45;
  if(S.boost>0)delay*=.53;
- t.cd=delay;
+ t.cd=delay*joseDelay(t);
 }
 function ultimate(t){
  if(!t||guardiaAway(t)||t.lv<6||t.reload>0||S.phase!=="wave"||!S.enemies.length)return false;
@@ -326,7 +326,7 @@ function done(won){
 function step(dt){
  if(!S||S.phase!=='wave')return;
  S.t+=dt;S.timer-=dt;S.waveClock=(S.waveClock||0)+dt;
- ghostStep(dt);guardiaStep(dt);marianaStep(dt);
+ ghostStep(dt);guardiaStep(dt);marianaStep(dt);joseStep(dt);
  for(let k of ["boost","freeze","evTime"])S[k]=Math.max(0,S[k]-dt);
  if(S.timer<=0&&S.queue.length){
    const e=S.queue.shift();updateXY(e);S.enemies.push(e);
