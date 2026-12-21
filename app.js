@@ -1,0 +1,491 @@
+"use strict";
+const icons={
+ cross:'<path fill="#911e3d" d="M5 1h10v4h4v11h-4v4H5v-4H1V5h4Z"/><path fill="#ff4255" d="M6 1h8v5h5v8h-5v5H6v-5H1V6h5Z"/><path fill="#fff8e8" d="M8 3h4v5h5v4h-5v5H8v-5H3V8h5Z"/>',
+ play:'<path d="M3 1h3v2h3v2h3v2h3v2h3v3h-3v2h-3v2H9v2H6v2H3Z"/>',
+ sound:'<path d="M1 7h4V5h2V3h2V2h2v16H9v-1H7v-2H5v-2H1zM13 7h2v6h-2zM15 4h2v2h-2zM17 6h2v8h-2zM15 14h2v2h-2z"/>',
+ mute:'<path d="M1 7h4V5h2V3h2V2h2v16H9v-1H7v-2H5v-2H1zM13 7h2v2h-2zM15 9h2v2h-2zM17 7h2v2h-2zM13 11h2v2h-2zM17 11h2v2h-2z"/>',
+ help:'<path d="M6 2h8v2h2v6h-3v2h-2v2H8v-4h3V8h2V5H7v3H4V4h2zm2 14h3v3H8z"/>',
+ install:'<path d="M8 1h4v7h4v2h-2v2h-2v2H8v-2H6v-2H4V8h4zM2 13h3v3h10v-3h3v6H2Z"/>',
+ cup:'<path fill="#e2802b" d="M1 3h18v6h-2v2h-3v2h-3v3h4v3H5v-3h4v-3H6v-2H3V9H1z"/><path fill="#ffd444" d="M1 2h18v6h-2V4h-2v5h-2v2h-2v5h3v1H6v-1h3v-5H7V9H5V4H3v4H1Z"/><path fill="#fff6b0" d="M5 2h10v1H5zM6 4h2v4H6zM5 16h6v1H5z"/>',
+ map:'<path fill="#f69b54" d="M1 4h3V2h4v2h5V2h6v14h-4v2h-4v-2H7v-1H5v2H1z"/><path fill="#ffdc86" d="M2 4h3V3h2v11H5v1H2zm11 0h3V3h2v11h-3v2h-2z"/><path fill="#55caab" d="M2 6h4v3H4v2H2zm12 6h4v2h-4zM8 12h4v3H8z"/><path fill="#e04848" d="M13 5h2v1h1V5h2v2h-1v1h1v2h-2V9h-1v1h-2V8h1V7h-1z"/><path fill="#975748" d="M5 11h2v2H5zm4-2h2v2H9z"/>',
+ users:'<path fill="#a79bff" d="M12 3h4v1h2v6h-6zm0 8h5v2h2v5h-7z"/><path fill="#42c8ae" d="M3 4h8v6H3zm0 8h8v1h2v5H1v-4h2z"/><path fill="#84faed" d="M5 2h4v1h2v5H3V3h2zM3 12h7v1h1v2H3v2H1v-3h2z"/><path fill="#e0ceff" d="M13 4h3v1h1v3h-4zm1 7h3v2h-3z"/>',
+ close:'<path stroke="currentColor" stroke-width="3" d="m4 4 12 12M16 4 4 16"/>',
+ pause:'<path d="M4 3h4v14H4zm8 0h4v14h-4z"/>',
+ coin:'<path fill="#b75b22" d="M6 1h8v2h3v3h2v9h-2v2h-3v2H6v-2H3v-2H1V6h2V3h3Z"/><path fill="#ffde56" d="M6 1h8v2h3v3h2v7h-2v2h-3v2H6v-2H3v-2H1V6h2V3h3Z"/><path fill="#e48623" d="M7 4h6v2h2v6h-2v2H7v-2H5V6h2Z"/><path fill="#ffef92" d="M7 1h6v2H7zm1 5h3v6H8z"/>',
+ heart:'<path fill="#ee4562" d="M1 4h2V2h5v2h4V2h5v2h2v8h-2v2h-3v2h-2v2H8v-2H6v-2H3v-2H1Z"/><path fill="#ffaaa0" d="M3 5h4v2H5v2H3Z"/>',
+ waves:'<path fill="#79e8ff" d="M1 4h13v2h3v2h2v4h-2v2h-3v2H1v-3h12v-2H5V9h8V7H1Z"/>',
+ cafe:'<path fill="#93dfee" d="M2 7h17v6h-3v2h-3v2H5v-2H2Z"/><path fill="#ffffeb" d="M2 7h11v6H2zm14 2h2v2h-2zM4 2h2v3H4zm4-1h2v4H8Z"/><path fill="#ae5a47" d="M3 7h10v2H3Z"/>',
+ bed:'<path fill="#8adbec" d="M1 4h2v7h16v6h-2v-3H3v3H1zm3 3h4v3H4Z"/><path fill="#fdf7dd" d="M9 6h8v2h2v2H9z"/>',
+ lock:'<path fill="#8da3c2" d="M6 2h8v2h2v5h2v9H2V9h2V4h2zm1 3v4h6V5z" fill-rule="evenodd"/><path fill="#243b61" d="M9 11h2v4H9z"/>'
+};
+const icon=n=>'<i aria-hidden="true"><svg viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges">'+icons[n]+'</svg></i>';
+document.querySelectorAll("[data-i]").forEach(el=>el.outerHTML=icon(el.dataset.i));
+const blocks={
+ A:[14,27,27,31,27,27,27],B:[30,27,27,30,27,27,30],C:[15,24,24,24,24,24,15],D:[30,27,27,27,27,27,30],E:[31,24,24,30,24,24,31],G:[15,24,24,27,27,27,15],I:[15,6,6,6,6,6,15],J:[15,3,3,3,3,27,14],L:[24,24,24,24,24,24,31],M:[17,27,31,31,27,27,27],N:[19,27,31,31,31,27,25],O:[14,27,27,27,27,27,14],R:[30,27,27,30,28,30,27],T:[31,31,6,6,6,6,6],U:[27,27,27,27,27,27,14],Ú:[27,27,27,27,27,27,14]
+};
+function pixel(txt,gap=1){
+ let d='',x=0;
+ for(let a of txt){
+  if(a===' '){x+=3;continue}
+  if(a==='Ú')d+='M'+(x+2)+' -2h2v1h-2z';
+  let k=blocks[a]||[];
+  k.forEach((r,y)=>{for(let b=0;b<5;b++)if((16>>b)&r)d+='M'+(x+b)+' '+y+'h1v1h-1z'});
+  x+=5+gap;
+ }
+ return '<svg aria-hidden="true" viewBox="0 0 '+(x-gap)+' 7" style="overflow:visible" shape-rendering="crispEdges"><path fill="currentColor" d="'+d+'"/></svg>'
+}
+$('.tagline span').innerHTML=pixel("LA ÚLTIMA GUARDIA",1.5);
+$('.tagline').setAttribute("aria-label","La última guardia");
+const m=get('modal'),content=get('content'),note=get('notice'),screenGame=get("game"),home=get('home');
+let docSel=-1,slotSel=-1,paused=false,visibleGame=false,kindModal='',saveOK=true,savedGame=null,installPrompt=null,currentBio=-1;
+const key="grupo-d-hsjd-v1";
+try{
+ const f=JSON.parse(localStorage.getItem(key)||"null");
+ if(f?.profile&&f.profile.stars?.length===25){Object.assign(profile,f.profile);savedGame=f.session||null}
+}catch{saveOK=false}
+restoreProgress(savedGame);
+function save(){
+ if(S)savedGame=['wave','prep'].includes(S.phase)?S:null;
+ try{localStorage.setItem(key,JSON.stringify({profile,session:savedGame}))}catch{if(saveOK)toast("El navegador bloqueó el guardado local.");saveOK=false}
+}
+const avatar=id=>'<img alt="" class="face" draggable="false" src="'+avatars[id]+'">';
+
+const btn=(a,label,cl='',arg='')=>`<button class="big ${cl}" data-act="${a}" data-val="${arg}">${label}</button>`;
+const money=n=>icon('coin')+n;
+let toastTimer,evTimer;
+function toast(s,d=2700){
+ clearTimeout(toastTimer);note.textContent=s;note.hidden=false;
+ toastTimer=setTimeout(()=>note.hidden=true,d)
+}
+// Messages use real reading time, even at 3× speed. Pausing also pauses the text.
+const waitingLines=[];
+let chatTime=0;
+function resetChat(){
+ waitingLines.length=0;chatTime=0;get('chat').hidden=true;
+}
+function presentLine(dt){
+ chatTime=Math.max(0,chatTime-dt);
+ if(chatTime>0)return;
+ const chat=get("chat");
+ if(!waitingLines.length){if(!chat.hidden)chat.hidden=true;return}
+ const {id,side,text}=waitingLines.shift();
+ const name=document.createElement("b");
+ name.textContent=speaker(id,side);name.style.color=color(id);
+ chat.replaceChildren(name,document.createTextNode('  '+text));chat.hidden=false;
+ chatTime=Math.max(3,Math.min(5,text.length*.066+1.25));
+}
+function chatHistory(){
+ show("chat","Chat del Grupo D",'<p>Conversaciones de esta guardia · El mensaje más reciente aparece al final.</p><div id="transcript"></div>'+btn('close',S.phase==='prep'||S.phase==='wave'?'Volver a la pausa':'Volver al resultado','gold follow'));
+ const list=get("transcript");
+ if(!S.chat.history.length)list.textContent="Elegí un médico para que empiece la conversación.";
+ for(const {id,side,text,time} of S.chat.history){
+  if(!docs[id])continue;
+  const row=document.createElement("div"),name=document.createElement("b"),stamp=document.createElement("small");
+  name.style.color=color(id);
+  name.textContent=id===3?(side?'Ricardo Rodríguez':'Diana González'):docs[id].name;
+  stamp.textContent=time;
+  row.append(stamp,name,document.createTextNode(text));list.append(row);
+ }
+ content.scrollTop=content.scrollHeight;
+}
+function teamProgress(){
+ const n=profile.stats.waves||0,lv=teamLevel(),max=lv===36;
+ return `<section class="rank"><div class="roundrow"><strong>Equipo · Nivel ${lv}</strong><b>${max?'Máximo':(n%10)+' / 10 oleadas'}</b></div>
+ <div class="progress"><b style="width:${max?100:(n%10)*10}%"></b></div>
+ <small>${lv===1?'Completá 10 oleadas y ganá 5 monedas extra al iniciar cada guardia.':'+'+startingBonus()+' monedas al iniciar cada guardia de campaña.'}</small></section>`;
+}
+function banner(s,d=3200){
+ const e=get("event");
+ clearTimeout(evTimer);e.textContent=s;e.hidden=false;evTimer=setTimeout(()=>e.hidden=true,d)
+}
+function show(kind,title,html,required=false){
+ paused=true;kindModal=kind;note.hidden=true;get('mTitle').textContent=title;
+ get('close').hidden=required;content.innerHTML=html;
+ if(!m.open)m.showModal();
+ content.scrollTop=0;
+ if(!required)get("close").focus({preventScroll:true})
+}
+function closeDialog(){
+ if(m.open)m.close();
+ kindModal="";paused=false
+}
+function stars(n){return '★'.repeat(n)+'☆'.repeat(3-n)}
+function unlocked(){
+ let u=profile.stars.findIndex(s=>!s);
+ return u===-1?24:u
+}
+function campaign(){
+ let rows='';
+ groups.forEach((label,g)=>{
+   let cells='';
+   for(let n=g*5;n<g*5+5;n++){
+    const open=n<=unlocked(),star=profile.stars[n];
+    cells+=`<button class="${!open?"locked":star?"":"new"}" data-act="mission" data-val="${n}" ${open?'':'disabled'} title="${levels[n]}" aria-label="Nivel ${n+1}, ${levels[n]}, ${star} estrellas">${n+1}<small>${!open?icon("lock"):star?stars(star):'Jugar'}</small></button>`
+   }
+   rows+=`<div class="roundrow"><strong>${label}</strong><small class="mint">${waveTotal(g*5)} oleadas</small></div><div class="levels">${cells}</div>`;
+ });
+ show("campaign","Campaña",`<p>${profile.stars.reduce((a,b)=>a+b,0)} de 75 estrellas · 25 guardias · 350 oleadas</p>${teamProgress()}${rows}${btn('infinite','Modo infinito · Récord de '+profile.best+' oleadas','gold')}`)
+}
+function team(){
+ show('team','Equipo del Grupo D',`<p>Ocho médicos y siete puestos. Elegí a quién querés conocer.</p><div class="teamlist">${docs.map((d,i)=>`<button data-act="bio" data-val="${i}">${avatar(i)}<span>${d.name}<small style="color:${d.c}">${d.job}</small></span></button>`).join('')}<button data-act="combos">${icon("users")} Combinaciones</button></div><div class="credits">Personajes y diálogos de ficción. Los poderes son parte del juego y no constituyen indicaciones médicas.</div>`)
+}
+function bio(id){
+ const d=docs[id];currentBio=id;
+ show('bio',d.job,`<div class="bio">${avatar(id)}<div><h3>${d.name}</h3><span style="color:${d.c}">«${rounds[id][0]}»</span></div></div>
+ <p>${d.desc}</p><div class="block"><b>Niveles 1 a 3</b>${d.moves.join(" · ")}${d.caption?'<br><small>Animación inicial · '+d.caption+'</small>':''}</div>
+ ${d.branches.map((b,i)=>`<div class="branch"><b>Ruta ${i?"B":"A"} · Niveles 4 y 5</b><span>${b[0]} · ${b[1]}</span><small>${b[2]}</small></div>`).join('')}
+ <div class="branch"><b class="goldtext">Nivel 6 · ${d.ult}</b><small>${d.effect}</small></div>
+ <div class="branch"><b class="goldtext">Niveles 7 a 10</b><small>Más potencia, más alcance y 2 s menos de recarga en cada nivel. En el 10, el poder vuelve en 16 s.</small></div>
+ <details class="quotes"><summary>Frases de guardia (${rounds[id].length})</summary>${rounds[id].map((text,n)=>`<div><b style="color:${d.c}">${speaker(id,n)}</b> ${text}</div>`).join('')}</details>
+ <div class="pair follow">${btn("team","Equipo")}${btn("bio","Siguiente","",(id+1)%7)}</div>`)
+}
+function synergy(){
+ show("combos","Combinaciones",`<p>Colocá estos puestos cerca, a una distancia de hasta 222 unidades, para activar sus ventajas.</p>${combos.map(([a,b,title,desc],i)=>`<div class="branch"><b>${docs[a].short} + ${docs[b].short}${visibleGame&&hasLink(i)?" · Activa":""}</b><span>${title}</span><small>${desc}</small></div>`).join('')}
+ <div class="branch"><b>Junta médica</b><small>Reuní los siete puestos para resolver todos los casos en pantalla una vez por guardia.</small></div>${btn(visibleGame?"close":"team",visibleGame?"Volver al mapa":"Equipo")}`)
+}
+function achievements(){
+ let done=prizes.filter(p=>profile.stats[p[2]]>=p[3]).length;
+ show("achievements","Logros · "+done+" de "+prizes.length,`<div class="prizelist">${prizes.map(([title,detail,key,total])=>{
+  let n=Math.min(total,profile.stats[key]||0);
+  return `<div class="prizeitem">${icon(n>=total?'cup':'lock')}<div><b class="${n>=total?'goldtext':''}">${title}</b><small>${detail}</small><div class="progress"><b style="width:${100*n/total}%"></b></div><small>${n>=total?'Conseguido':n+' / '+total}</small></div></div>`
+ }).join('')}</div>`)
+}
+function guide(){
+ const instructions=[
+  ['users','Armá el equipo','Tocá un puesto con el signo + y elegí un médico. También podés elegir primero al médico. Conviene cubrir las curvas para atender dos tramos.'],
+  ['waves','Iniciá la oleada','Los pacientes siguen las flechas. Cada barra muestra los pendientes. Cuando llega a cero, el caso se resuelve y recibís monedas. El color indica qué especialidad tiene ventaja.'],
+  ['heart','Cuidá las camillas','Un caso sin resolver ocupa una camilla. Los complejos ocupan dos y los jefes cuatro. Si no quedan libres, perdés. Conservá las ocho para ganar tres estrellas.'],
+  ['coin','Mejorá los puestos','Tocá a un médico. Tras el nivel 3, elegí una ruta. Desde el 6 podés activar su poder. Hasta el 10 ganás potencia y alcance y reducís la recarga. Si lo retirás recuperás un 80 %.'],
+  ['cup','Subí de nivel con el Grupo D','Cada 10 oleadas superadas, el equipo sube un nivel hasta el 36. Cada nivel suma 5 monedas al presupuesto inicial de las próximas guardias de campaña. Cada cinco oleadas, si la guardia sigue, recibís un bono de 150 monedas en campaña.'],
+  ['users','Leé el chat','Cada especialidad tiene sus ocurrencias. Hay conversaciones que solo salen si juntás a ciertos médicos. En Pausa podés releer los últimos 60 mensajes.'],
+  ['cafe','Guardá tus refuerzos','Usá el café para acelerar la atención, liberá tres camillas o convocá una junta con todo el grupo. Cada refuerzo se usa una vez por guardia.']
+ ];
+ show('help','Cómo jugar',instructions.map(([i,h,p])=>`<div class="rule">${icon(i)}<div><h3>${h}</h3><p>${p}</p></div></div>`).join('')+
+ `<p>El botón de velocidad alterna entre 1×, 2× y 3×. Usá la barra espaciadora para iniciar o pausar. Con Esc cerrás la ventana actual.</p>
+ ${btn('combos','Ver combinaciones')}<div class="credits">Universo de ficción inspirado en el Hospital San Juan de Dios de Costa Rica. Creado por Luis Diego Flores Salazar. Las habilidades son una parodia y no son una guía clínica. El progreso se guarda en este navegador.</div>
+ ${btn('close',visibleGame?'Volver a la guardia':'Entendido','gold follow')}`)
+}
+function install(){
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ let tips=[["iPhone o iPad","En Chrome, tocá Compartir, elegí Agregar a la pantalla principal y confirmá con Agregar. Si aparece Abrir como app web, activalo."],["Android","En Chrome, abrí el menú de tres puntos y elegí Agregar a la pantalla principal. Seleccioná Instalar si aparece esa opción."],["Computadora","En Chrome, abrí el menú de tres puntos, buscá Transmitir, guardar y compartir y elegí Instalar página como app. También puede aparecer el icono de instalación en la barra de direcciones."]];
+ if(!ios)tips.unshift(tips.splice(/Android/.test(navigator.userAgent)?1:2,1)[0]);
+ show('install','Instalar Grupo D',`<div class="bio"><img src="icon-192.png" width="66" height="66" alt=""><div><h3>Grupo D</h3><span class="mint">La última guardia</span></div></div>
+ ${installPrompt?btn('prompt','Instalar ahora','gold'):''}
+ ${tips.map(([a,b])=>'<div class="branch"><b>'+a+'</b><span>'+b+'</span></div>').join('')}
+ <div class="credits">Podés jugar sin cuenta. Tu avance se guarda en este dispositivo. La copia descargada y la app instalada pueden guardar partidas por separado.</div><a class="portable" download="Grupo-D.html" href="./Grupo-D.html">Descargar juego para computadora</a>`)
+}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e});
+window.addEventListener('appinstalled',()=>{installPrompt=null;$('.install').hidden=true;closeDialog();toast('Grupo D instalado')});
+function mainLabel(){
+ let lbl=get("playlabel"),a=savedGame?"CONTINUAR":"JUGAR";
+ lbl.innerHTML=pixel(a);lbl.classList.toggle("resume",!!savedGame);
+ lbl.parentNode.setAttribute("aria-label",savedGame?'Continuar':'Jugar');
+}
+function menu(){
+ save();closeDialog();S=null;fx.length=0;visibleGame=false;home.hidden=false;screenGame.hidden=true;get('chat').hidden=get('event').hidden=note.hidden=true;mainLabel();resetSky();window.scrollTo(0,0)
+}
+function chooseMission(level,inf=false){
+ if(savedGame){
+   const same=inf===savedGame.infinite&&(inf||level===savedGame.level);
+   show("replace",same?"Guardia en curso":"Empezar otra guardia",`<p>Hay una partida guardada en ${savedGame.infinite?'modo infinito':'el nivel '+(savedGame.level+1)}, oleada ${Math.max(1,savedGame.w)}. Empezar otra reemplaza esa partida. Conservás las estrellas y los logros.</p>${btn('resume','Continuar la partida guardada','gold')}${btn('new',same?'Reiniciar guardia':'Empezar '+(inf?'modo infinito':'nivel '+(level+1)),'',inf?-1:level)}`)
+ }else startGame(level,inf)
+}
+function startGame(level=0,inf=false,resume=false){
+ if(resume&&savedGame)S=savedGame;
+ else fresh(level,inf);
+ resetChat();clearTimeout(evTimer);clearTimeout(toastTimer);
+ slotSel=-1;docSel=-1;fx.length=0;
+ closeDialog();visibleGame=true;home.hidden=true;screenGame.hidden=false;
+ note.hidden=get('chat').hidden=get('event').hidden=true;window.scrollTo(0,0);
+ renderPanel();updateBoard();hud();save();
+ if(resume&&S.phase==='wave')pauseMenu();
+}
+const selectedTower=()=>S.towers.find(t=>t.slot===slotSel);
+function updateBoard(){
+ get("targets").innerHTML=maps[S.map].slots.map(([x,y],i)=>{
+   const t=S.towers.find(a=>a.slot===i);
+   return `<button type="button" data-act="slot" data-val="${i}" style="left:${x/8}%;top:${y/5.44}%" aria-label="${t?docs[t.id].name+' nivel '+t.lv:'Puesto libre '+(i+1)}" ${!t&&S.towers.length===7?'hidden':''}></button>`
+ }).join("");
+ drawFrame(performance.now()/1000);
+}
+function pickSlot(idx){
+ const t=S.towers.find(t=>t.slot===idx);
+ if(t){
+  slotSel=slotSel===idx?-1:idx;docSel=-1;
+ }else if(docSel!==-1){
+  if(!hire(docSel,idx))toast("Te falta presupuesto para este puesto.");
+  docSel=slotSel=-1;
+ }else slotSel=slotSel===idx?-1:idx;
+ refresh();
+}
+function pickDoc(idx){
+ const d=docs[idx],t=S.towers.find(t=>t.id===idx);
+ if(t){slotSel=t.slot;docSel=-1}
+ else if(d.price>S.cash){toast('Te faltan '+(d.price-S.cash)+' monedas.');return}
+ else if(slotSel>=0&&!selectedTower()){hire(idx,slotSel);docSel=slotSel=-1}
+ else {slotSel=-1;docSel=docSel===idx?-1:idx}
+ refresh();
+}
+function refresh(){
+ renderPanel();updateBoard();hud();save()
+}
+function renderPanel(){
+ const t=selectedTower();
+ if(t)info(t);
+ else{
+  let hint=slotSel!==-1?"Puesto elegido. <em>Elegí un médico.</em>":docSel!==-1?'Tocá un <em>+</em> para ubicar a '+docs[docSel].short+'.':S.towers.length===7?"Equipo completo. <em>Tocá un médico para mejorarlo.</em>":!S.towers.length?'Tocá un <em>+</em> y elegí un médico.':S.phase==='wave'?'Tocá un médico para <em>mejorarlo</em>.':'Sumá un médico o <em>mejorá</em> un puesto.';
+  let extra=docSel!==-1?docs[docSel].job+' · '+docs[docSel].moves[0]:!S.towers.length?"Las curvas cubren dos tramos.":S.phase!=='wave'&&nextBoss()?'Jefe · '+bossName():S.phase!=='wave'&&futureEvent()!==-1?'Próxima · '+events[futureEvent()][0]:S.links.length?S.links.length+' combinaciones activas':S.resolved+' casos resueltos';
+  if(slotSel===-1&&docSel===-1&&S.towers.length>0&&S.phase==='prep'&&nextBoss()){hint='<em>Jefe</em> · '+bossName(); extra='Reforzá las curvas y reservá el café.'}
+  get('roster').innerHTML=`<div class="pick"><div class="hint">${hint}<span>${extra}</span></div>
+   <div id="grid">${docs.map((d,i)=>{
+    const t=S.towers.find(a=>a.id===i);
+    return `<button style="--ac:${d.c}" class="pickbtn ${t?'inplace ':''}${i===docSel?'active ':''}${d.dual?'dbl':''}" data-act="doc" data-val="${i}" title="${d.job} · ${t?ability(t):d.moves[0]}" aria-label="${d.name} · ${d.job} · ${t?'nivel '+t.lv:d.price+' monedas'}">${avatar(i)}<span><small>${d.short}</small><span class="role">${["Infectología","Interna","Endocrino","Derma","Gastro","Paliativos","Cardiología"][i]}</span><strong>${t?'Niv. '+t.lv:money(d.price)}</strong></span></button>`
+   }).join('')}<button class="pickbtn" data-act="combos"><span class="face" style="text-align:center;color:var(--mint)">${icon('users')}</span><span><small>Combos</small><strong class="mint">${S.links.length} / 7</strong></span></button></div></div>`
+ }
+ get('roster').scrollTop=0;
+ get('powers').innerHTML=[["cafe","Café","Duplica la velocidad por 9 segundos"],["bed","Camas","Libera tres camillas"],["users","Junta","Resuelve los casos en pantalla con los siete puestos"]].map(([a,b,c],i)=>`<button data-act="power" data-val="${i}" title="${c}" ${S.used[i]?'disabled':''} class="${S.phase==='wave'&&(i!==2||S.towers.length===7)&&!S.used[i]?'ready':''}">${icon(a)} ${S.used[i]?'Usado':b}</button>`).join('');
+ hud()
+}
+function info(t){
+ const d=docs[t.id],price=costUp(t),next={...t,lv:t.lv+1};
+ const upgrade=(a,label,sub)=>`<button class="up" data-act="upgrade" data-val="${a}"><span>${label}<small>${sub}</small></span><strong>${money(price)}</strong></button>`;
+ const linked=S.links.filter(i=>combos[i].slice(0,2).includes(t.id)).map(i=>combos[i][2]);
+ let options='';
+ if(t.lv===3)options=d.branches.map((b,i)=>upgrade(i,(i?'B · ':'A · ')+b[0],b[1]+' · '+b[2])).join('');
+ else if(t.lv>=6){
+  options=`<button data-act="ult" class="up special" id="ult">Activar poder</button>`;
+  if(t.lv<TOP)options+=upgrade(-1,"Mejorar a nivel "+next.lv,'+'+Math.round((impact[next.lv]/impact[t.lv]-1)*100)+' % potencia · +6 de alcance base · −2 s de recarga');
+ }
+ else options=upgrade(-1,"Mejorar a nivel "+(t.lv+1),ability(next));
+ get("roster").innerHTML=`<div class="info ${t.lv===3?"split":""}" style="--tcolor:${d.c}">
+ <div class="infohead">${avatar(t.id)}<div><strong>${d.short} · Niv. ${t.lv}</strong><small>${d.job}</small></div><button class="mini" data-act="deselect" aria-label="Volver al equipo">${icon('close')}</button></div>
+ <div class="tierbar" aria-label="Nivel ${t.lv} de ${TOP}">${Array.from({length:TOP},(_,i)=>`<span class="${i>=t.lv?'':i<5?'earned':'legend'}"></span>`).join("")}</div>
+ <h3>${ability(t)}</h3>
+ <p class="infocopy">${t.lv===3?'Elegí una ruta para el resto de la guardia.':t.lv>=6?d.effect+' <b class="goldtext">'+(t.lv===TOP?'Nivel máximo · ':'')+'Recarga de '+recharge(t.lv)+' s.</b>':t.lv>3?d.branches[t.path][2]:d.desc}</p>
+ ${options}
+ <button class="micro" data-act="sell"><span>Retirar puesto</span><span>+${refund(t)} monedas</span></button>
+ ${linked.length?'<div class="linktext">✦ '+linked.join(' · ')+'</div>':''}
+ <small class="dim">Alcance ${Math.round(t.range)} · <span id="shots">${t.shots}</span> atenciones</small></div>`
+}
+function hud(){
+ if(!S||!visibleGame)return;
+ const set=(id,value)=>{const el=get(id);if(el.textContent!==String(value))el.textContent=value};
+ set("stage",S.infinite?"Infinito":(S.level+1)+" · "+maps[S.map].name);
+ set("clock",clockText()+(window.innerWidth>800&&!S.infinite?" · "+levels[S.level]:"")+(window.innerWidth>800?" · Equipo "+teamLevel():""));
+ set('cash',S.cash);set('beds',S.beds);set('wave',(S.phase==='prep'?S.w+1:S.w)+(S.infinite?'':'/'+S.total));set('speed',profile.speed+'×');
+ const go=get('go'),wave=S.phase==='wave';
+ go.classList.toggle('running',wave);
+ if(wave){
+  const n=S.count-S.queue.length-S.enemies.length;
+  set("go","En atención · "+n+" de "+S.count);
+  go.title="Pausar guardia";go.style.setProperty("--n",Math.floor(n/S.count*100)+'%')
+ }else{
+  const label=(S.w?'Iniciar oleada '+(S.w+1):'Iniciar oleada');
+  if(go.textContent!==label)go.innerHTML=icon('play')+label;
+  go.title="Iniciar oleada"
+ }
+ const t=selectedTower();
+ if(get("shots")&&t)set("shots",t.shots);
+ if(get('ult')&&t)set('ult',t.reload>0?'Recarga · '+Math.ceil(t.reload)+' s':'Activar poder');
+ document.querySelectorAll('.pickbtn[data-act="doc"]').forEach(el=>{
+  const id=Number(el.dataset.val);el.style.opacity=(!S.towers.some(t=>t.id===id)&&docs[id].price>S.cash)?.6:1
+ })
+}
+function pauseMenu(){
+ if(!S||!['prep','wave'].includes(S.phase))return;
+ save();
+ show('pause','Guardia en pausa',`<p>${S.infinite?'Modo infinito':'Nivel '+(S.level+1)+' · '+levels[S.level]} · ${S.resolved} casos resueltos</p>
+ ${teamProgress()}
+ ${btn("close","Seguir jugando","gold")}
+ ${btn("chat","Chat del Grupo D · "+S.chat.history.length)}
+ <div class="pair">${btn("sound",profile.sound?'Silenciar':'Activar sonido')}${btn("help","Cómo jugar")}</div>
+ <div class="pair">${btn("restart","Reiniciar")}${btn("menu",saveOK?"Guardar y salir":"Ir al inicio")}</div>
+ <div class="credits">${saveOK?'Guardado automático activo en este navegador.':'Almacenamiento no disponible. El avance solo durará hasta que cerrés esta página.'} Las frases del chat son ficticias.</div>`)
+}
+function finish(won){
+ save();
+ let starCount=S.beds===MAXBEDS?3:S.beds>=4?2:1;
+ let title=won?S.level===24?'¡Sobreviviste al San Juan!':'¡Guardia completada!':S.infinite?'Fin de la guardia':'Sin camillas libres';
+ let lead=won?'07:00 · Llegó el relevo':S.infinite?'Oleadas superadas · '+(S.w-1):'Se llenó Emergencias';
+ show("end",title,`<div class="score"><div class="huge">${won?stars(starCount):icon(S.infinite?'cup':'heart')}</div><h3>${lead}</h3><div>${S.resolved} casos resueltos · ${S.beds} camillas libres</div><div>${S.score.toLocaleString("es-CR")} puntos</div></div>
+ ${teamProgress()}
+ ${!won?'<p>Probá cubrir las curvas, combinar a Diego con Mario o reservar el café para la oleada más larga.</p>':''}
+ ${won?(S.level===24?btn("new","Jugar modo infinito","gold",-1):btn("new","Siguiente nivel · "+(S.level+2),"gold",S.level+1)):btn("new","Reintentar","gold",S.infinite?-1:S.level)}
+ <div class="pair">${won?btn('new','Repetir nivel','',S.level):btn("menu","Menú principal")}${btn("returnCampaign","Campaña")}</div>${btn("chat","Chat del Grupo D")}${won?btn("menu","Menú principal"):''}`,true)
+}
+function closeAction(){
+ if(kindModal==='end')menu();
+ else if(kindModal==='chat'&&visibleGame){if(S.phase==='won'||S.phase==='over')finish(S.phase==='won');else pauseMenu()}
+ else if(['bio','combos'].includes(kindModal)&&!visibleGame)team();
+ else if(visibleGame&&['help','restart'].includes(kindModal))pauseMenu();
+ else closeDialog()
+}
+m.addEventListener('cancel',e=>{e.preventDefault();closeAction()});
+m.addEventListener('click',e=>{if(e.target===m&&kindModal!=='end')closeAction()});
+function doAction(a,v){
+ if(a==='play'||a==='resume')return startGame(unlocked(),false,!!savedGame);
+ if(a==="new")return startGame(v<0?0:v,v<0);
+ if(a==='returnCampaign'){menu();return campaign()}
+ if(a==="mission")return chooseMission(v);
+ if(a==="infinite")return chooseMission(0,true);
+ if(a==='prompt'&&installPrompt){installPrompt.prompt();installPrompt.userChoice.then(()=>{installPrompt=null;closeDialog()});return}
+ if(a==='sound'){profile.sound=!profile.sound;save();soundInfo();unlockAudio();if(profile.sound)noise('tap');if(kindModal==='pause')pauseMenu();return}
+ const ui={close:closeAction,campaign,team,bio,install,combos:synergy,help:guide,achievements,menu};
+ if(ui[a])return ui[a](v);
+ if(!S)return;
+ const t=selectedTower();
+ switch(a){
+ case "pause":pauseMenu();break;
+ case "chat":chatHistory();break;
+ case "restart":show("restart","¿Reiniciar la guardia?",'<p>Se perderá el avance de esta partida. Tus estrellas y logros se conservan.</p>'+btn("new","Reiniciar","gold",S.infinite?-1:S.level)+btn('close','Cancelar'));break;
+ case "deselect":slotSel=docSel=-1;renderPanel();break;
+ case "speed":profile.speed=profile.speed%3+1;hud();save();break;
+ case "slot":pickSlot(v);break;
+ case "doc":pickDoc(v);break;
+ case "upgrade":
+   if(!improve(t,v))toast('Te faltan '+(costUp(t)-S.cash)+' monedas para la mejora.');
+   else refresh();
+   break;
+ case "sell":show("sell","Retirar puesto",`<p>Recuperás ${refund(t)} monedas por el puesto de ${docs[t.id].job}. Si volvés a contratarlo, empezará en nivel 1.</p>${btn("sold","Retirar y recuperar "+refund(t),"gold")}${btn('close','Cancelar')}`);break;
+ case "sold":closeDialog();release(t);slotSel=-1;refresh();break;
+ case "ult":if(!ultimate(t))toast(t.reload?'El poder se está recargando.':'Activá el poder cuando haya casos en el mapa.');else refresh();break;
+ case "wave":
+   if(S.phase==='wave')pauseMenu();
+   else if(!launch())toast('Elegí un médico y tocá un puesto + para empezar.');
+   else{slotSel=docSel=-1;refresh()}
+   break;
+ case "power":
+   if(!powerup(v)){
+    if(S.phase!=='wave')toast(['El café acelera al equipo durante 9 segundos.','Liberá tres camillas durante una oleada.','Reuní los siete puestos y activá la junta durante una oleada.'][v]);
+    else if(v===1)toast('Todas las camillas están disponibles.');
+    else if(v===2)toast(S.towers.length!==7?'La junta necesita los siete puestos.':'Esperá a que ingresen los pacientes.');
+   }else refresh();
+ }
+}
+document.addEventListener('click',e=>{
+ let el=e.target.closest('button[data-act]');if(!el||el.disabled)return;
+ unlockAudio();if(el.dataset.act!=="sound")noise('tap');
+ doAction(el.dataset.act,Number(el.dataset.val))
+});
+document.addEventListener('keydown',e=>{
+ if(m.open||!visibleGame||e.repeat)return;
+ if(e.key==='Escape'){e.preventDefault();if(slotSel>=0||docSel>=0)doAction('deselect');else pauseMenu()}
+ if(e.code==='Space'&&(e.target===document.body||!e.target.matches('button:focus-visible'))){e.preventDefault();unlockAudio();doAction("wave")}
+});
+let ac=null,master=null,lastNote=0,nextTune=0,beat=0;
+function unlockAudio(){
+ if(!profile.sound)return;
+ try{
+   if(!ac){const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();master=ac.createGain();master.gain.value=.4;master.connect(ac.destination)}
+   if(ac.state==='suspended')ac.resume().catch(()=>{})
+ }catch{}
+}
+function soundInfo(){
+ document.querySelectorAll(".sound").forEach(el=>{
+  el.innerHTML=icon(profile.sound?'sound':'mute');el.title=profile.sound?'Silenciar':'Activar sonido';el.setAttribute("aria-label",el.title);el.setAttribute("aria-pressed",String(profile.sound))
+ });
+ if(master)master.gain.value=profile.sound?.4:0
+}
+function beep(hz,secs=.13,wave='sine',volume=.09,delay=0,to=0){
+ if(!ac||!profile.sound||ac.state!=='running')return;
+ const a=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+delay;
+ a.type=wave;a.frequency.setValueAtTime(hz,t);if(to)a.frequency.exponentialRampToValueAtTime(to,t+secs);
+ v.gain.setValueAtTime(.001,t);v.gain.linearRampToValueAtTime(volume,t+.009);v.gain.exponentialRampToValueAtTime(.0001,t+secs);
+ a.connect(v);v.connect(master);a.start(t);a.stop(t+secs+.03)
+}
+function noise(k,i=0){
+ if(!profile.sound||!ac)return;
+ if(k==='shot'){
+  if(ac.currentTime-lastNote<.108)return;lastNote=ac.currentTime;
+  const f=[494,740,587,659,392,330,784][i];beep(f,.12,i===6?"square":"triangle",.047,0,f*(i%2?1.5:.6))
+ }else if(k==='tap')beep(510,.078,'triangle',.08,0,652);
+ else if(k==='clear')beep(889,.12,'sine',.068,0,1155);
+ else if(k==='bad')beep(268,.4,'triangle',.24,0,75);
+ else {
+  const tune={up:[523,659,784],go:[392,523,659,784],win:[523,659,784,1046,784,1046],power:[440,554,659,880]}[k]||[523,660];
+  tune.forEach((f,j)=>beep(f,.2,"square",.053,j*.092))
+ }
+}
+function music(){
+ if(!profile.sound||!ac||ac.currentTime<nextTune||!visibleGame||paused||S.phase!=='wave')return;
+ const base=[146.83,110,130.81,98][(beat>>3)%4],n=[0,7,12,15,7,0,12,7,0,7,14,15,12,7,10,7][beat%16];
+ if(beat%2===0)beep(base/2,.36,'triangle',.13);
+ if(beat%8!==5)beep(base*2**(n/12),.25,'square',.023);
+ if(beat%4===0)beep(129,.13,"sine",.115,0,46);
+ nextTune=ac.currentTime+(S.boss?.163:.218);beat++
+}
+eventsOut=(k,v,q,i,lv)=>{
+ switch(k){
+ case "shot":effects("shot",v.x,v.y-21,color(i),"",q.x,q.y-15,i,i===1?.29:.19);noise("shot",i);break;
+ case "clear":effects("number",v.x,v.y-30,"#ffdf60","+"+q);effects("ring",v.x,v.y,"#6fffce");noise("clear");break;
+ case "leak":effects("number",Math.max(30,Math.min(771,v.x)),v.y-30,"#ff929a","−"+(v.type===3?4:v.type===2?2:1));noise('bad');break;
+ case 'build':case 'upgrade':case 'sell':
+   effects("ring",v.x,v.y-15,color(v.id));noise(k==='sell'?'tap':'up');
+   if(k==="upgrade")banner(docs[v.id].short+' · '+(v.lv===TOP?'Nivel máximo':"Nivel "+v.lv)+' · '+ability(v),2100);
+   break;
+ case 'line':waitingLines.push(v);break;
+ case 'combo':banner('Combo · '+v,2300);break;
+ case 'launch':
+   get('event').hidden=true;noise('go');
+   if(S.event===1)gameCanvas.classList.add("paper");
+   if(S.event!==-1)banner(events[S.event].join(' · '),3900);
+   else if(S.w===1)banner(S.infinite?'Modo infinito':levels[S.level],2100);
+   else if(S.boss)banner('Última oleada · '+bossName());
+   break;
+ case "relapse":banner("Muestra hemolizada · ¡Hay que repetirla!");noise('bad');break;
+ case "boss":noise('bad');banner("★ "+bossName()+(S.level===24?' · Doctor, le tenemos un trasladito…':''));break;
+ case "award":banner("Logro · "+v);noise('up');break;
+ case "rest":
+   noise("up");
+   banner('Oleada '+S.w+' · +'+restPay(S.w)+' monedas'+(!S.infinite&&S.w%5===0?' (incluye bono de 150)':''));
+   if(profile.stats.waves%10===0&&profile.stats.waves<=350)toast('¡El equipo subió a nivel '+teamLevel()+'!');
+   renderPanel();save();break;
+ case "end":noise(v?'win':'bad');finish(v);break;
+ case "special":effects("ult",400,272,color(v),docs[v].ult,0,0,v,1.8);noise('power');break;
+ case "power":noise("power");if(v===2)effects("ult",400,272,"#68ffdf","Junta médica extraordinaria",0,0,7,1.4);
+   else banner(v===1?"Se liberaron camillas":"Café de guardia · 9 s");break;
+ }
+};
+const sky=get("sky"),sg=sky.getContext('2d');
+let starscape=[],last=0,lastHud=0,lastSave=0,lastSky=0;
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resetSky(){
+ sky.width=home.offsetWidth;sky.height=home.offsetHeight;
+ starscape=Array.from({length:Math.floor(sky.width/14)},()=>[Math.random()*sky.width,Math.random()*sky.height*.36,Math.random()*10])
+}
+function animateSky(t){
+ sg.clearRect(0,0,sky.width,sky.height);
+ for(const [x,y,p] of starscape){
+   if(x>sky.width*.56||y>sky.height*.26&&x<sky.width*.35)continue;
+   sg.globalAlpha=.38+.35*Math.sin(t+p);
+   rect(sg,x,y,2,2,"#f9eeac");
+   if(p<1.3){rect(sg,x-2,y,6,2,'#ffffff99');rect(sg,x,y-2,2,6,'#ffffff99')}
+ }
+}
+function loop(ts){
+ const dt=Math.min(.1,Math.max(0,(ts-last)/1000));last=ts;
+ if(visibleGame&&S&&!paused){
+  presentLine(dt);
+  if(S.phase==="wave"){
+   let time=dt*profile.speed;
+   while(time>0){const d=Math.min(1/45,time);step(d);time-=d;if(S.phase!=='wave')break}
+   music();
+   if(ts-lastSave>1800){save();lastSave=ts}
+  }
+  if(ts-lastHud>130){gameCanvas.classList.toggle('paper',S.event===1&&S.evTime>0);hud();lastHud=ts}
+  drawFrame(calm?0:ts/1000,dt)
+ }else if(!visibleGame&&!calm&&ts-lastSky>65&&!m.open){animateSky(ts/1000);lastSky=ts}
+ requestAnimationFrame(loop)
+}
+window.addEventListener("pagehide",save);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+   if(visibleGame&&!paused&&S?.phase==='wave')pauseMenu();
+   save();if(ac?.state==='running')ac.suspend().catch(()=>{})
+ }
+});
+window.addEventListener('resize',()=>{if(!visibleGame)resetSky()});
+mainLabel();resetSky();soundInfo();requestAnimationFrame(loop);
+if("serviceWorker" in navigator&&location.protocol==="https:"){
+ navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{})
+}

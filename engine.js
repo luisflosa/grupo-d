@@ -1,0 +1,325 @@
+"use strict";
+const MAXBEDS=8;
+const waveTotal=level=>10+2*Math.floor(level/5);
+const teamLevel=()=>1+Math.min(35,Math.floor((profile.stats.waves||0)/10));
+const startingBonus=()=>5*(teamLevel()-1);
+const restPay=wave=>68+Math.min(wave*6,50)+(!S.infinite&&wave%5===0?150:0);
+// A previous save records campaign stars and the number of the current wave.
+// Only credit waves known to have been cleared. Keep any running wave intact.
+function restoreProgress(session){
+ if(profile.stats.waves==null){
+  profile.stats.waves=profile.stars.reduce((n,stars,i)=>n+(stars?4+Math.floor(i/5):0),0);
+  if(session)profile.stats.waves+=Math.max(0,session.w-(session.phase==='wave'?1:0));
+ }
+ if(session&&!session.infinite)session.total=waveTotal(session.level);
+ if(session)initChat(session);
+}
+function initChat(s){
+ if(!s.chat)s.chat={counts:docs.map(()=>0),cursor:0,pair:s.level,history:[],lastWave:0};
+}
+const speaker=(id,side=0)=>id===3?(side%2?"Ricardo":"Diana"):docs[id].short;
+function speak(id,text,side=0){
+ const message={id,side,text,time:S.infinite?'Oleada '+Math.max(1,S.w):clockText()};
+ S.chat.history.push(message);
+ if(S.chat.history.length>60)S.chat.history.shift();
+ eventsOut('line',message);
+}
+function doctorLine(id){
+ const count=S.chat.counts[id]++,lines=rounds[id];
+ // Keep signature quotes first, then vary the order from shift to shift.
+ const first=id===1||id===3?2:1;
+ const next=count%lines.length;
+ const n=next<first?next:first+(next-first+S.level*(id===3?2:1))%(lines.length-first);
+ speak(id,lines[n],n%2);
+}
+function waveChat(){
+ if(!S.towers.length)return;
+ const chat=S.chat;
+ if(S.w%3===0){
+  const eligible=banter.filter(scene=>scene.every(([id])=>S.towers.some(t=>t.id===id)));
+  if(eligible.length){
+   const scene=eligible[chat.pair++%eligible.length];
+   // Skip repeats if only one conversation fits this combination of doctors.
+   if(!chat.history.slice(-10).some(m=>m.text===scene[0][1])){
+    for(const line of scene)speak(...line);
+    return;
+   }
+  }
+ }
+ const waiting=S.towers.find(t=>!chat.counts[t.id]||(t.id===1&&chat.counts[1]===1));
+ const t=waiting||S.towers[chat.cursor++%S.towers.length];
+ doctorLine(t.id);
+}
+let S=null,profile={stars:Array(25).fill(0),stats:{},clocked:0,best:0,speed:1,sound:true},eventsOut=(...args)=>{};
+function bump(key,n=1){
+ const b=profile.stats,old=b[key]||0;
+ b[key]=old+n;
+ const a=prizes.find(p=>p[2]===key);
+ if(a&&old<a[3]&&b[key]>=a[3]) eventsOut('award',a[0]);
+}
+function pathInfo(path) {
+ let r=[],len=0;
+ for(let i=1;i<path.length;i++){
+   const [x,y]=path[i-1],dx=path[i][0]-x,dy=path[i][1]-y,d=Math.hypot(dx,dy);
+   len+=d;r.push({x,y,end:len,d,dx:dx/d,dy:dy/d})
+ }
+ return {r,len};
+}
+const trails=maps.map(m=>m.paths.map(pathInfo));
+function updateXY(p){
+ const tr=trails[S.map][p.route];
+ let seg=tr.r.find(k=>k.end>=p.d)||tr.r[tr.r.length-1], frac=p.d-seg.end+seg.d;
+ p.x=seg.x+seg.dx*frac;p.y=seg.y+seg.dy*frac;p.dir=seg.dx||p.dir||1;p.left=tr.len-p.d;
+}
+function fresh(level,infinite=false) {
+ const map=infinite?2:level%5;
+ S={level,infinite,map,w:0,total:infinite?0:waveTotal(level),cash:265+Math.floor(level/5)*20+(infinite?0:startingBonus()),beds:MAXBEDS,
+  seed:(level*1357+1031),t:0,phase:'prep',count:0,queue:[],enemies:[],towers:[],links:[],resolved:0,lost:0,timer:0,
+  boost:0,freeze:0,used:[false,false,false],event:-1,evTime:0,score:0,boss:false};
+ initChat(S);
+ return S
+}
+function rng(){S.seed=(Math.imul(S.seed,1664525)+1013904223)>>>0;return S.seed/4294967296}
+function hasLink(id){return S.links.includes(id)}
+function computeLinks(){
+ const before=S.links;
+ S.links=[];
+ const byId=i=>S.towers.find(t=>t.id===i);
+ combos.forEach(([a,b,title],i)=>{
+   let d=byId(a),e=byId(b);
+   if(d&&e&&(meters(d,e)<=222||((a===5||b===5)&&byId(5).lv>=5&&byId(5).path===0))){
+     S.links.push(i);
+     if(!before.includes(i))eventsOut('combo',title);
+   }
+ });
+ const diego=byId(5);
+ for(const t of S.towers){
+   t.support=!!diego&&t!==diego&&(meters(t,diego)<=(diego.lv>=4&&diego.path===0?245:178)||(diego.path===0&&diego.lv>=5));
+   t.range=docs[t.id].range+6*(t.lv-1);
+   if(t.id===1&&t.path===1)t.range*=2;
+   if(t.id===4&&hasLink(2))t.range*=1.4;
+ }
+ if(S.towers.length===7){if(!profile.stats.full)bump('full');if(diego.path===0&&diego.lv>=5&&!profile.stats.link)bump('link')}
+}
+function hire(id,slot){
+ if(!docs[id]||S.cash<docs[id].price||S.towers.some(t=>t.slot===slot||t.id===id)||!maps[S.map].slots[slot])return false;
+ let [x,y]=maps[S.map].slots[slot];
+ const t={id,x,y,slot,lv:1,path:-1,cd:0,paid:docs[id].price,shots:0,reload:0,blink:0};
+ S.towers.push(t);S.cash-=t.paid;
+ computeLinks();eventsOut("build",t);doctorLine(t.id);return t
+}
+function improve(t,path){
+ if(!t||t.lv>=TOP||(t.lv===3&&![0,1].includes(path)))return false;
+ let price=costUp(t);
+ if(S.cash<price)return false;
+ if(t.lv===3)t.path=path;
+ t.paid+=price;S.cash-=price;t.lv++;
+ if(t.lv>6)t.reload=Math.max(0,t.reload-2);
+ if(t.lv===5&&t.id===2&&t.path===1)bump('mon');
+ if(t.lv===5&&t.id===3)bump('derm');
+ computeLinks();eventsOut('upgrade',t);
+ if([2,4,6,10].includes(t.lv))doctorLine(t.id);
+ return true
+}
+function refund(t){return Math.floor(t.paid*.8)}
+function release(t){
+ S.cash+=refund(t);S.towers.splice(S.towers.indexOf(t),1);computeLinks();eventsOut('sell',t);
+}
+function futureEvent(){
+ if(S.w===0)return -1;
+ if(!S.infinite&&S.level===19&&S.w+1===S.total)return 1;
+ if(!S.infinite&&S.level%5===4&&S.w+1===S.total)return -1;
+ if(S.level===0&&S.w===1)return 0;
+ if(S.level<2&&!S.infinite&&S.w>1)return -1;
+ return (S.w%2===1||S.level>14)?pick(S.w*3+S.level*5+2,events.length):-1;
+}
+function nextBoss(){
+ if(S.infinite)return (S.w+1)%5===0;
+ return S.w+1===S.total&&S.level%5===4
+}
+function bossName(){
+ return S.infinite?"Traslado especial":levels[S.level];
+}
+function launch(){
+ if(S.phase!=='prep'||!S.towers.length)return false;
+ S.event=futureEvent();S.boss=nextBoss();S.w++;S.phase="wave";S.timer=.05;S.evTime=S.event===0?12:10;
+ if(S.event===3)S.cash+=60;
+ if(S.event===0)S.boost=Math.max(S.boost,12);
+ let w=S.w,l=S.infinite?Math.min(24,Math.floor((w-1)*1.4)):S.level;
+ let n=Math.min(48,5+2*w+Math.floor(l*.35))*(S.event===4?3:1);
+ const mult=(1+.066*l+.0015*l*l)*(1+.88*Math.min(1,l/15)*Math.min(1,(w-1)/5));
+ // Let new teams learn the upgrade paths. Later shifts need higher-level posts.
+ const slope=.76+.13*Math.floor(l/5);
+ const pressure=S.infinite?w:Math.min(w,6)+Math.max(0,w-6)*slope;
+ // Two short routes in Pasillo central need time to build up both sides.
+ const split=!S.infinite&&l>=10&&S.map===2;
+ const opening=split?1-.13*Math.min(1,w/3)*Math.max(0,Math.min(1,(12-w)/6)):1;
+ const health=(27+13*pressure+2*pressure*pressure)*mult*opening*(S.infinite?Math.pow(1.095,Math.max(0,w-7)):1);
+ S.queue=[];
+ for(let j=0;j<n;j++){
+   const route=j%trails[S.map].length;
+   const kind=Math.floor(rng()*7),boss=S.boss&&j===Math.floor(n*.63);
+   const type=boss?3:(w>1&&j%6===3)?2:j%5===1?1:0;
+   const base=type===3?5.4:type===2?1.65:type===1?.76:1;
+   const hp=Math.floor(health*base*(.94+rng()*.12)*(S.event===4?.36:1)*(S.event===7&&j===0?2:1));
+   const spd=(69+Math.min(26,l*.67+w*1.3))*(type===3?.66:type===1?1.34:type===2?.81:1);
+   S.queue.push({i:j,kind,type,hp,max:hp,speed:spd,route,d:0,slow:0,mark:0,stun:0,flash:0,dir:1,alt:j%4,shield:(boss&&l===4)||(!boss&&l>=10&&j%8===6),revive:boss&&l===9});
+ }
+ S.count=n;S.interval=Math.max(.36,1.02-w*.061-l*.011)*(S.event===4?.5:1);
+ eventsOut('launch');return true;
+}
+function treat(e,points,source=-1){
+ if(e.hp<=0)return;
+ let amount=points*(source===e.kind?1.45:1)*(e.mark>0?(source===0&&hasLink(0)?1.9:1.35):1);
+ if(e.shield&&e.mark<=0){amount*=.48;if(e.hp<e.max*.67)e.shield=false}
+ e.hp-=amount;e.flash=.11;
+ if(e.hp<=0&&e.revive){e.revive=false;e.hp=e.max*.42;eventsOut('relapse',e);return}
+ if(e.hp<=0){
+   let reward=e.type===3?55:e.type===2?17:12;
+   if(!S.infinite)reward+=Math.min(6,2*Math.floor(S.w/5));
+   if(S.event===4)reward=Math.ceil(reward*.5);
+   S.cash+=reward;S.score+=Math.round(e.max);S.resolved++;bump('care');
+   eventsOut('clear',e,reward)
+ }
+}
+function fire(t,targets){
+ const id=t.id, lv=t.lv, a=t.path===0, b=t.path===1, doc=docs[id],prime=targets[0];
+ let power=doc.hit*impact[lv],delay=doc.delay;
+ t.blink=.14;t.shots++;
+ const area=(target,range)=>S.enemies.filter(e=>e!==target&&e.hp>0&&meters(e,target)<range);
+ const apply=(e,amount,position=t)=>{
+   eventsOut("shot",position,e,id,lv);treat(e,amount,id);
+ };
+ if(id===0){
+   if(lv>=4)bump("carba");
+   apply(prime,power*(b?1.86:1));
+   if(a)area(prime,lv>=5?118:86).forEach(e=>apply(e,power*.61,prime));
+ }
+ if(id===1){
+   const list=targets.slice(0,a?3:1);
+   list.forEach(e=>{e.mark=4.5;e.shield=false;apply(e,power*(b?1.48:1))});
+   bump("orders",lv*5*list.length);
+   if(S.evTime&&S.event===2)delay*=2;
+ }
+ if(id===2){
+   const list=b?[prime,...area(prime,lv>=5?127:80)]:targets.slice(0,a?3:1);
+   list.forEach((e,k)=>{e.slow=(hasLink(1)?2:1)*(a?2.3:1.35);apply(e,power*(b?(lv>=5?2.75:1.4):1)*(k&&b?.48:1))});
+   if(b&&lv>=5)delay*=1.6;
+ }
+ if(id===3){
+   for(let e of targets.slice(0,2)){
+     if(e.hp<=0)continue;
+     apply(e,power*(b?1.8:1));
+     area(e,a?124:62).forEach(other=>treat(other,power*.38,id));
+   }
+ }
+ if(id===4||id===6){
+   const max=id===4?(b?(lv>=5?8:5):3):(a?5:2)+(hasLink(6)?1:0);
+   let last=t;
+   let list=[prime],remain=S.enemies.filter(e=>e.hp>0&&e!==prime);
+   while(list.length<max){
+     const prev=list[list.length-1];
+     const ix=remain.findIndex(e=>meters(e,prev)<(id===4?142:111));
+     if(ix<0)break;list.push(remain.splice(ix,1)[0])
+   }
+   list.forEach((e,i)=>{
+    if(id===6&&t.shots%3===0)e.stun=Math.max(e.stun,hasLink(3)?.52:.19);
+    apply(e,power*(i?.61:1)*(id===4&&a?(e.type>=2?2.95:1.45):1),last);last=e;
+   })
+   if(id===4&&b&&lv>=5)bump("scope",list.length);
+   if(id===6&&b){delay*=.52;bump("pace")}
+   if(id===4&&hasLink(5))delay/=1.45;
+ }
+ if(id===5){
+   apply(prime,power);
+   if(b)[prime,...area(prime,109)].forEach(e=>{e.slow=1;e.stun=Math.max(e.stun,.2);if(e!==prime)apply(e,power*.8,prime)});
+   if(S.evTime&&S.event===5)delay*=2;
+ }
+ if(t.support)delay/=S.towers.some(t=>t.id===5&&t.path===0)?1.42:1.2;
+ if(id===0&&hasLink(4))delay/=1.5;
+ if(S.evTime&&S.event===1)delay*=1.45;
+ if(S.boost>0)delay*=.53;
+ t.cd=delay;
+}
+function ultimate(t){
+ if(!t||t.lv<6||t.reload>0||S.phase!=="wave"||!S.enemies.length)return false;
+ const id=t.id;
+ t.reload=recharge(t.lv);
+ if(id===5){S.beds=Math.min(MAXBEDS,S.beds+4);S.boost=9}
+ const a=[.61,.1,.45,.59,.64,0,.28][id];
+ const stop=[0,8,4,1,0,0,5][id];
+ S.freeze=Math.max(S.freeze,stop);
+ for(let e of S.enemies){
+   if(id===1){e.mark=8;e.shield=false}
+   if(a)treat(e,Math.max(e.max*a,60),id);
+ }
+ eventsOut("special",id);return true;
+}
+function powerup(i){
+ if(S.used[i]||S.phase!=='wave')return false;
+ if(i===0)S.boost=9;
+ if(i===1){if(S.beds===MAXBEDS)return false;S.beds=Math.min(MAXBEDS,S.beds+3)}
+ if(i===2){
+  if(S.towers.length<7||!S.enemies.length)return false;
+  for(const p of S.enemies)treat(p,p.max*4);
+ }
+ S.used[i]=true;eventsOut('power',i);return true
+}
+function done(won){
+ S.phase=won?'won':'over';
+ if(won&&!S.infinite){
+  const stars=S.beds===MAXBEDS?3:S.beds>=4?2:1;
+  profile.stars[S.level]=Math.max(profile.stars[S.level]||0,stars);
+  if(stars===3)bump("perfect");
+  if(S.level===24)bump("win");
+ }
+ if(S.infinite)profile.best=Math.max(profile.best,S.w-1);
+ eventsOut("end",won)
+}
+function step(dt){
+ if(!S||S.phase!=='wave')return;
+ S.t+=dt;S.timer-=dt;
+ for(let k of ["boost","freeze","evTime"])S[k]=Math.max(0,S[k]-dt);
+ if(S.timer<=0&&S.queue.length){
+   const e=S.queue.shift();updateXY(e);S.enemies.push(e);S.timer=S.interval;
+   if(e.type===3)eventsOut('boss',e);
+   if(S.chat.lastWave!==S.w&&S.queue.length<=S.count*.55){
+    S.chat.lastWave=S.w;waveChat();
+   }
+ }
+ for(let t of S.towers){
+   t.cd=Math.max(0,t.cd-dt);t.blink=Math.max(0,t.blink-dt);t.reload=Math.max(0,t.reload-dt);
+   if(t.cd>0)continue;
+   const targets=S.enemies.filter(e=>e.hp>0&&meters(t,e)<t.range).sort((p,q)=>p.left-q.left);
+   if(targets.length)fire(t,targets)
+ }
+ for(let p of S.enemies){
+   if(p.hp<=0)continue;
+   for(const k of ["slow","mark","stun","flash"])p[k]=Math.max(0,p[k]-dt);
+   if(p.stun<=0&&S.freeze<=0)p.d+=dt*p.speed*(p.slow>0?.53:1)*(S.event===6&&S.evTime?1.3:1);
+   updateXY(p);
+   if(p.type===3&&S.level===14){p.kind=Math.floor(p.d/146)%7;p.shield=p.mark<=0&&p.d%146<62}
+   if(p.left<=0){
+    S.beds=Math.max(0,S.beds-(p.type===3?4:p.type===2?2:1));S.lost++;p.hp=0;eventsOut("leak",p);
+    if(S.beds===0){done(false);return}
+   }
+ }
+ S.enemies=S.enemies.filter(p=>p.hp>0);
+ if(!S.queue.length&&!S.enemies.length){
+   if(S.event===4)bump('triple');
+   bump('waves');
+   if(S.w===S.total&&!S.infinite){done(true);return}
+   S.phase="prep";S.cash+=restPay(S.w);S.evTime=0;S.boost=0;S.freeze=0;
+   for(const t of S.towers){t.cd=0;t.blink=0;t.reload=Math.max(0,t.reload-10)}
+   if(S.infinite)profile.best=Math.max(profile.best,S.w);
+   eventsOut('rest')
+ }
+}
+function clockText(){
+ if(S.infinite)return "Infinita";
+ const a=S.phase==="wave"?S.w-1+(S.count-S.queue.length-S.enemies.length)/S.count:S.w;
+ const start=(S.level===20||S.level===22)?420:900;
+ let m=(start+Math.min(1440+420-start-1,Math.floor((1440+420-start)*a/S.total)))%1440;
+ if(S.level===24&&S.w===S.total)m=419;
+ return String(Math.floor(m/60)).padStart(2,'0')+":"+String(m%60).padStart(2,'0');
+}

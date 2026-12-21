@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es-CR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#081638"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Grupo D">
+<meta name="description" content="Una guardia de estrategia en Emergencias del San Juan de Dios. Organizá a ocho médicos y mantené el servicio abierto hasta las siete.">
+<meta name="author" content="Luis Diego Flores Salazar">
+<meta property="og:title" content="Grupo D · La última guardia">
+<meta property="og:description" content="Organizá al equipo de Emergencias y sobreviví hasta las 7 a. m. Un juego de Luis Diego Flores Salazar.">
+<meta property="og:type" content="website">
+<title>Grupo D · La última guardia</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" as="image" href="guardia.webp">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home">
+  <div id="scene"></div><div id="veil"></div><canvas id="sky"></canvas>
+  <header class="homebar">
+    <div class="hospital"><i data-i="cross"></i><span>Hospital San Juan de Dios</span></div>
+    <nav>
+      <button data-act="install" class="mini install" aria-label="Instalar juego" title="Instalar juego"><i data-i="install"></i><span>Instalar</span></button>
+      <button data-act="sound" class="mini sound" aria-label="Sonido"></button>
+      <button data-act="help" class="mini" title="Cómo jugar" aria-label="Cómo jugar"><i data-i="help"></i></button>
+    </nav>
+  </header>
+  <section id="mainmenu">
+    <div class="lockup">
+      <h1><img src="logo.svg" alt="Grupo D" draggable="false"></h1>
+      <div class="tagline"><b></b><span>LA ÚLTIMA GUARDIA</span><b></b></div>
+    </div>
+    <div class="actions">
+      <button class="bigplay gold" data-act="play"><i data-i="play"></i><strong id="playlabel">JUGAR</strong></button>
+      <button class="secondary" data-act="campaign"><i data-i="map"></i><span>Campaña</span></button>
+      <button class="secondary" data-act="team"><i data-i="users"></i><span>Equipo</span></button>
+      <button class="secondary" data-act="achievements"><i data-i="cup"></i><span>Logros</span></button>
+    </div>
+  </section>
+  <footer><span>Creado por <strong>Luis Diego Flores Salazar</strong></span><b class="flag" aria-label="Costa Rica"></b></footer>
+</main>
+<section id="game" hidden aria-label="Partida">
+  <header class="hud">
+    <button class="mini" data-act="pause" aria-label="Pausa y menú"><i data-i="pause"></i></button>
+    <div class="mission"><div id="stage"></div><span id="clock"></span></div>
+    <div class="meters">
+      <div title="Camillas libres" class="life"><i data-i="heart"></i><b id="beds"></b></div>
+      <div title="Presupuesto disponible" class="cash"><i data-i="coin"></i><b id="cash"></b></div>
+      <div title="Oleada" class="wave"><i data-i="waves"></i><b id="wave"></b></div>
+    </div>
+    <button class="mini sound" data-act="sound" aria-label="Sonido"></button>
+    <button class="mini" id="speed" data-act="speed" aria-label="Cambiar velocidad">1×</button>
+  </header>
+  <div class="playfield">
+    <div id="left">
+      <div id="board">
+        <canvas id="court" width="800" height="544" aria-label="Mapa de Emergencias"></canvas>
+        <div id="targets" aria-label="Puestos de atención"></div>
+        <div id="chat" hidden role="status"></div>
+        <div id="event" hidden></div>
+      </div>
+    </div>
+    <aside id="panel">
+      <div id="roster"></div>
+      <div id="powers"></div>
+      <button class="gold" id="go" data-act="wave"></button>
+    </aside>
+  </div>
+</section>
+<dialog id="modal" aria-labelledby="mTitle"><section class="panelbox"><div class="modtop"><h2 id="mTitle"></h2><button data-act="close" class="mini" aria-label="Cerrar" id="close"><i data-i="close"></i></button></div><div id="content"></div></section></dialog>
+<div id="notice" hidden role="status"></div>
+<noscript>Activá JavaScript para jugar.</noscript>
+<script src="data.js"></script><script src="engine.js"></script><script src="art.js"></script><script src="app.js"></script>
+</body></html>
