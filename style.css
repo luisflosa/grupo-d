@@ -504,3 +504,18 @@ body:has(#game:not([hidden])){overflow:hidden}
  #game .pick .hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #game .pick{gap:2px}
 }
+
+/* Branch choices: two comparable cards, with a persistent map legend. */
+.route-a{--route:#9affe5;--route-back:#143c42}
+.route-b{--route:#ffde91;--route-back:#423149}
+.route-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:3px 0 5px;align-items:stretch}
+.route-choice{white-space:normal;display:flex;flex-direction:column;gap:3px;align-items:stretch;justify-content:flex-start;min-width:0;text-align:left;line-height:1.19;padding:5px;border:1px solid var(--route);background:linear-gradient(145deg,var(--route-back),#102037);border-radius:8px;font-size:.72rem}
+.route-choice .route-heading{color:var(--route);display:flex;justify-content:space-between;align-items:flex-start;gap:3px}
+.route-choice strong{display:flex;align-items:center;gap:2px;white-space:nowrap;font-size:.66rem;color:#ffedba}
+.route-choice strong i svg{height:11px;width:11px}
+.route-choice .route-drug{font-size:.67rem;color:#fff;font-weight:650}
+.route-choice .route-lead{color:#e3effc;font-weight:650;font-size:.68rem}
+.route-choice small{color:#adc9e3;font-size:.61rem;font-weight:560}
+.route-selected{display:inline-block;border:1px solid var(--route);border-radius:5px;padding:2px 5px;margin:0 0 4px;font-size:.69rem;color:var(--route);background:var(--route-back)}
+#game .info.split .tierbar,#game .info.split .post-details{display:none}
+@media(max-height:640px){.route-choice small{font-size:.60rem}.route-choice .route-heading{font-size:.67rem}.route-choice .route-drug{display:none}}

@@ -4,7 +4,7 @@ const docs=[
  {name:"Mario Miranda",short:"Mario",job:"Infectología",c:"#61ebae",sprite:0,price:85,range:160,hit:19,delay:.58,
   desc:"Atiende rápidamente un caso por vez. Ideal para los primeros puestos del recorrido.",
   moves:["Cefotaxime","Ceftriaxona","Piperacilina/tazobactam"],caption:"2 g IV STAT y luego 2 g cada 8 h",
-  branches:[["Meropenem","Meropenem + vancomicina","Salpica a los casos cercanos."],["Imipenem","Ceftazidima/avibactam","Atiende el mismo caso dos veces."]],
+  branches:[["Meropenem","Meropenem + vancomicina","Salpica a los casos cercanos."],["Imipenem","Ceftazidima/avibactam","Concentra un 86 % más de potencia en un solo caso."]],
   ult:"Cobertura para todo",effect:"Lluvia de antibióticos sobre todo el mapa.",line:"¿Y los cultivos?",quip:"Me guardan un campo en el antibiograma."},
  {name:"Felipe Vílchez",short:"Felipe",job:"Medicina Interna",c:"#6fcaff",sprite:2,price:80,range:176,hit:14,delay:.71,
   desc:"Marca los expedientes con estudios. Los marcados reciben un 35 % más de atención de todo el equipo.",
@@ -30,6 +30,16 @@ const docs=[
   desc:"Los pulsos rebotan. Cada tercer ataque dibuja un sello arcano que estalla y detiene varios casos brevemente.",
   moves:["Electrocardiograma","Troponinas seriadas","Ecocardiograma para todos"],branches:[["Cardioversión","Descarga sincronizada","El pulso salta hasta a cinco casos."],["Marcapasos transitorio","Marcapasos definitivo","Dispara al doble de frecuencia."]],
   ult:"Marcapasos para todos",effect:"Propaga pulsos eléctricos que detienen todos los casos por 5 segundos.",line:"Mándenme el electro.",quip:"¡Ya encontré el eco!"}
+];
+// Short tactical comparisons correspond to the formulas in engine.js.
+const routeCards=[
+ [['Salpicadura','Alcanza vecinos en 86 de radio · 61 % por vecino.','A nivel 5: radio 118.'],['Golpe concentrado','Un solo paciente · 86 % más de potencia.','Ideal para un caso resistente, no para bandadas.']],
+ [['Marca en grupo','Estudios para hasta 3 pacientes por ataque.','Los marca durante 4,5 s y quita sus escudos.'],['Diagnóstico a distancia','Doble alcance y 48 % más de potencia.','Marca y quita el escudo de un solo paciente.']],
+ [['Control sostenido','Ralentiza hasta 3 pacientes por 2,3 s.','La alianza con Felipe duplica la duración.'],['Pulso de área','Salpica en 80 de radio y gana 40 % de potencia en el blanco principal.','Nivel 5: radio 127 y más potencia, pero con recarga más lenta.']],
+ [['Sombrillas XXL','Hasta 10 pacientes por pulso · radio más amplio (+24).','Ideal para las bandadas del concierto y el Tope.'],['Bloqueador reforzado','Hasta 8 pacientes por pulso · 22 % más potencia que A por paciente.','Menos cobertura a cambio de más potencia en cada impacto.']],
+ [['Casos complejos','Hasta 3 pacientes · casi triple potencia contra casos pesados y jefes.','Rinde mejor contra camillas y jefes.'],['Cadena larga','Salta entre hasta 5 pacientes consecutivos.','A nivel 5: hasta 8 pacientes.']],
+ [['Apoyo al equipo','Acelera un 42 % a los puestos cercanos.','A nivel 5: el apoyo abarca todo el mapa.'],['Bruma de confusión','Hasta 7 pacientes en vez de 5 · +16 de radio · retroceso 0,8 s más largo.','Conserva el apoyo de corto alcance; ideal para frenar bandadas.']],
+ [['Cadena y sello','Descarga hasta 5 blancos y sello de hasta 7.','La alianza con Diego agrega un salto a la descarga.'],['Ritmo rápido','Casi duplica la frecuencia. Descarga hasta 2 blancos y sello de hasta 5.','Ideal para mantener el pulso contra grupos pequeños.']]
 ];
 // The first line is the introduction. Both dermatologists share a post and alternate.
 const rounds=[

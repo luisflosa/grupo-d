@@ -23,7 +23,7 @@ function crowdPlan(n,window,theme){
  return out;
 }
 function areaSkill(t,p,power,kind,duration,radius,cap){
- const spell={kind,x:p.x,y:p.y,left:duration,total:duration,next:kind==='rune'?.34:0,radius,cap,power,lv:t.lv};
+ const spell={kind,x:p.x,y:p.y,left:duration,total:duration,next:kind==='rune'?.34:0,radius,cap,power,lv:t.lv,path:t.path};
  S.areaSkills??=[];
  S.areaSkills.push(spell);
  if(S.areaSkills.length>38)S.areaSkills.shift();
@@ -46,7 +46,7 @@ function areaSkillStep(dt){
   const hit=S.enemies.filter(p=>p.hp>0&&meters(a,p)<a.radius).sort((p,q)=>p.left-q.left).slice(0,a.cap);
   if(!mist&&!sun)eventsOut('arcane-pop',a);
   for(const p of hit){
-   if(mist)confusePatient(p,Math.min(3.2,2.1+a.lv*.11));
+   if(mist)confusePatient(p,Math.min(3.2,2.1+a.lv*.11)+(a.path===1?.8:0));
    else if(!sun)p.stun=Math.max(p.stun,p.type===3?.18:.62);
    treat(p,a.power*(p.type===3?.80:1),mist?5:sun?3:6,a.lv);
   }

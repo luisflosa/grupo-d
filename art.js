@@ -200,6 +200,7 @@ function drawFX(dt,now){
   if(o.age>=o.dur){fx.splice(i,1);continue}
   let {x,y,x2,y2,c,kind,id,text}=o,k=o.age/o.dur;
   g.save();g.globalAlpha=Math.min(1,2-k*2);
+  if(kind==='route-shot'){drawRouteShot(g,o,k);g.restore();continue}
   if(kind==='jose-toast'){
    joseMug(g,x,y-25*k,1-k*.45,now,calm);
    g.restore();continue
@@ -505,6 +506,11 @@ function drawFrame(now,dt=0){
     print(g,Math.ceil(Math.max(0,e.start+e.duration-S.guardia.clock))+' s',x,y-16,'#ffecad',13,'#192f44');
    }
    rect(g,x-17,y+11,34,17,'#102140');rect(g,x-15,y+11,30,2,d.c);print(g,(t.lv>=6?'★':'N')+t.lv,x,y+25,t.lv===TOP?'#ffdb39':'#fff',14);
+   if(t.path>=0){
+    const c=t.path===0?'#9affe5':'#ffdf93';
+    hdBox(g,x+17,y+10,16,18,4,t.path===0?'#10433c':'#4b331e',c,1.4);
+    print(g,t.path===0?'A':'B',x+25,y+24,c,12,'#172130');
+   }
    if(t.lv>=6&&t.reload<=0)print(g,"★",x+22,y-46,"#ffdb39",20,"#493019");
    if(t.lv<TOP&&S.cash>=costUp(t))print(g,"+",x+(t.lv>=6?-23:22),y-45,"#ffef6b",20,"#162042");
  }
@@ -537,5 +543,59 @@ function drawFrame(now,dt=0){
  drawFX(dt,now);
  if(S.haunt&&S.haunt.mode!==2){cinemaNun(g,now,S.haunt,calm);artNun(g,now)}
  comicGuardia(g,now,S,calm);
+ g.restore();
+}
+
+// Distinct silhouettes for each of the seven specializations and both routes.
+function drawRouteShot(g,o,k){
+ const a=o.text==='0',c=o.c,x=o.x2,y=o.y2,dx=o.x2-o.x,dy=o.y2-o.y;
+ const p=Math.min(1,k*1.85),glow=a?'#458e8444':'#b8592c44';
+ const X=o.x+dx*p,Y=o.y+dy*p-12*Math.sin(p*Math.PI);
+ if(a){
+  // Wide routes fan out from the target instead of drawing a narrow beam.
+  const s=13+k*28,yOff=s*.45;
+  g.globalAlpha*=.82;
+  for(let j=-1;j<=1;j++){
+   if(!j)continue;
+   stroke(g,[[X,Y],[X+j*s*.55,Y-yOff*.34],[X+j*s,Y-yOff]],1.8,c);
+   if(k>.20)routeMotif(g,o.id,true,X+j*s,Y-yOff,10+k*4,c,glow);
+  }
+ }else if(o.id===5||o.id===2){
+  // The B mist/glucose swap is wider, not a needle projectile.
+  g.setLineDash([5,4]);oval(g,x,y,12+p*37,6+p*18,glow,c);g.setLineDash([]);
+ }else{
+  const arc=Math.sin(p*Math.PI)*13;
+  stroke(g,[[o.x,o.y],[o.x+dx*p*.5,o.y+dy*p*.5-arc],[X,Y]],2.9,c);
+  if(o.id===0||o.id===6)stroke(g,[[o.x,o.y+4],[o.x+dx*p*.52,o.y+dy*p*.52+arc],[X,Y+5]],1.6,'#fff3c4');
+ }
+ routeMotif(g,o.id,a,X,Y,a?16:19,c,glow);
+}
+function routeMotif(g,id,a,x,y,s,c,glow){
+ g.save();g.translate(x,y);g.scale(s/17,s/17);
+ g.lineCap='round';g.lineJoin='round';g.strokeStyle=c;g.lineWidth=2.5;
+ const line=pts=>stroke(g,pts,2.2,c);
+ const cross=(w=5)=>{line([[-w,0],[w,0]]);line([[0,-w],[0,w]])};
+ if(id===0){
+  if(a){for(const [xx,yy] of [[0,-8],[-8,5],[8,5]])oval(g,xx,yy,3.5,3.5,glow,c)}
+  else{for(const yy of [-4,5]){hdBox(g,-9,yy-2.5,17,5,2,glow,c);line([[-2,yy-2],[-2,yy+2]])}}
+ }else if(id===1){
+  if(a){for(const xx of [-7,0,7]){hdBox(g,xx-3,-6,6,12,1,glow,c);line([[xx-1,-1],[xx+1,-1]])}}
+  else{g.beginPath();g.arc(0,0,8,0,Math.PI*2);g.stroke();cross(11)}
+ }else if(id===2){
+  if(a){hdBox(g,-7,-8,14,15,3,glow,c);line([[-4,1],[-1,1],[1,-4],[3,3],[5,3]])}
+  else {g.rotate(-.5);hdBox(g,-8,-3,14,6,2,glow,c);line([[-10,-5],[-10,5]]);line([[6,0],[11,0]]);}
+ }else if(id===3){
+  if(a){g.beginPath();g.moveTo(-10,0);g.quadraticCurveTo(0,-18,10,0);g.quadraticCurveTo(5,-4,0,0);g.quadraticCurveTo(-5,-4,-10,0);g.fillStyle=glow;g.fill();g.stroke();line([[0,0],[0,8],[5,8]])}
+  else{line([[0,-9],[8,-5],[7,4],[0,10],[-7,4],[-8,-5],[0,-9]]);cross(3)}
+ }else if(id===4){
+  if(a){line([[-9,3],[-4,0],[1,2],[6,-4],[9,-6]]);oval(g,9,-6,3,3,glow,c)}
+  else{for(const xx of [-7,1,8])oval(g,xx,xx===1?-3:3,5,3.8,glow,c)}
+ }else if(id===5){
+  if(a){line([[-8,-3],[6,-3],[6,4],[11,4]]);cross(3)}
+  else{g.beginPath();g.arc(0,0,7,-1,3.7);g.stroke();line([[-8,-1],[-8,-6],[-3,-6]])}
+ }else {
+  if(a){line([[-10,6],[-4,-5],[0,1],[6,-8],[10,1]]);oval(g,-10,6,2,2,glow,c);oval(g,10,1,2,2,glow,c)}
+  else{line([[-2,-10],[-8,2],[0,2],[-3,11],[10,-3],[2,-3],[5,-10]])}
+ }
  g.restore();
 }

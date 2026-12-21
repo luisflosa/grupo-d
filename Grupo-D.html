@@ -99,7 +99,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="grupo-d-release" content="arcade-17">
+<meta name="grupo-d-release" content="arcade-18">
 <meta name="theme-color" content="#081638"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Grupo D">
@@ -618,6 +618,21 @@ body:has(#game:not([hidden])){overflow:hidden}
  #game .pick{gap:2px}
 }
 
+/* Branch choices: two comparable cards, with a persistent map legend. */
+.route-a{--route:#9affe5;--route-back:#143c42}
+.route-b{--route:#ffde91;--route-back:#423149}
+.route-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:3px 0 5px;align-items:stretch}
+.route-choice{white-space:normal;display:flex;flex-direction:column;gap:3px;align-items:stretch;justify-content:flex-start;min-width:0;text-align:left;line-height:1.19;padding:5px;border:1px solid var(--route);background:linear-gradient(145deg,var(--route-back),#102037);border-radius:8px;font-size:.72rem}
+.route-choice .route-heading{color:var(--route);display:flex;justify-content:space-between;align-items:flex-start;gap:3px}
+.route-choice strong{display:flex;align-items:center;gap:2px;white-space:nowrap;font-size:.66rem;color:#ffedba}
+.route-choice strong i svg{height:11px;width:11px}
+.route-choice .route-drug{font-size:.67rem;color:#fff;font-weight:650}
+.route-choice .route-lead{color:#e3effc;font-weight:650;font-size:.68rem}
+.route-choice small{color:#adc9e3;font-size:.61rem;font-weight:560}
+.route-selected{display:inline-block;border:1px solid var(--route);border-radius:5px;padding:2px 5px;margin:0 0 4px;font-size:.69rem;color:var(--route);background:var(--route-back)}
+#game .info.split .tierbar,#game .info.split .post-details{display:none}
+@media(max-height:640px){.route-choice small{font-size:.60rem}.route-choice .route-heading{font-size:.67rem}.route-choice .route-drug{display:none}}
+
 </style>
 </head>
 <body>
@@ -733,7 +748,7 @@ const docs=[
  {name:"Mario Miranda",short:"Mario",job:"Infectología",c:"#61ebae",sprite:0,price:85,range:160,hit:19,delay:.58,
   desc:"Atiende rápidamente un caso por vez. Ideal para los primeros puestos del recorrido.",
   moves:["Cefotaxime","Ceftriaxona","Piperacilina/tazobactam"],caption:"2 g IV STAT y luego 2 g cada 8 h",
-  branches:[["Meropenem","Meropenem + vancomicina","Salpica a los casos cercanos."],["Imipenem","Ceftazidima/avibactam","Atiende el mismo caso dos veces."]],
+  branches:[["Meropenem","Meropenem + vancomicina","Salpica a los casos cercanos."],["Imipenem","Ceftazidima/avibactam","Concentra un 86 % más de potencia en un solo caso."]],
   ult:"Cobertura para todo",effect:"Lluvia de antibióticos sobre todo el mapa.",line:"¿Y los cultivos?",quip:"Me guardan un campo en el antibiograma."},
  {name:"Felipe Vílchez",short:"Felipe",job:"Medicina Interna",c:"#6fcaff",sprite:2,price:80,range:176,hit:14,delay:.71,
   desc:"Marca los expedientes con estudios. Los marcados reciben un 35 % más de atención de todo el equipo.",
@@ -759,6 +774,16 @@ const docs=[
   desc:"Los pulsos rebotan. Cada tercer ataque dibuja un sello arcano que estalla y detiene varios casos brevemente.",
   moves:["Electrocardiograma","Troponinas seriadas","Ecocardiograma para todos"],branches:[["Cardioversión","Descarga sincronizada","El pulso salta hasta a cinco casos."],["Marcapasos transitorio","Marcapasos definitivo","Dispara al doble de frecuencia."]],
   ult:"Marcapasos para todos",effect:"Propaga pulsos eléctricos que detienen todos los casos por 5 segundos.",line:"Mándenme el electro.",quip:"¡Ya encontré el eco!"}
+];
+// Short tactical comparisons correspond to the formulas in engine.js.
+const routeCards=[
+ [['Salpicadura','Alcanza vecinos en 86 de radio · 61 % por vecino.','A nivel 5: radio 118.'],['Golpe concentrado','Un solo paciente · 86 % más de potencia.','Ideal para un caso resistente, no para bandadas.']],
+ [['Marca en grupo','Estudios para hasta 3 pacientes por ataque.','Los marca durante 4,5 s y quita sus escudos.'],['Diagnóstico a distancia','Doble alcance y 48 % más de potencia.','Marca y quita el escudo de un solo paciente.']],
+ [['Control sostenido','Ralentiza hasta 3 pacientes por 2,3 s.','La alianza con Felipe duplica la duración.'],['Pulso de área','Salpica en 80 de radio y gana 40 % de potencia en el blanco principal.','Nivel 5: radio 127 y más potencia, pero con recarga más lenta.']],
+ [['Sombrillas XXL','Hasta 10 pacientes por pulso · radio más amplio (+24).','Ideal para las bandadas del concierto y el Tope.'],['Bloqueador reforzado','Hasta 8 pacientes por pulso · 22 % más potencia que A por paciente.','Menos cobertura a cambio de más potencia en cada impacto.']],
+ [['Casos complejos','Hasta 3 pacientes · casi triple potencia contra casos pesados y jefes.','Rinde mejor contra camillas y jefes.'],['Cadena larga','Salta entre hasta 5 pacientes consecutivos.','A nivel 5: hasta 8 pacientes.']],
+ [['Apoyo al equipo','Acelera un 42 % a los puestos cercanos.','A nivel 5: el apoyo abarca todo el mapa.'],['Bruma de confusión','Hasta 7 pacientes en vez de 5 · +16 de radio · retroceso 0,8 s más largo.','Conserva el apoyo de corto alcance; ideal para frenar bandadas.']],
+ [['Cadena y sello','Descarga hasta 5 blancos y sello de hasta 7.','La alianza con Diego agrega un salto a la descarga.'],['Ritmo rápido','Casi duplica la frecuencia. Descarga hasta 2 blancos y sello de hasta 5.','Ideal para mantener el pulso contra grupos pequeños.']]
 ];
 // The first line is the introduction. Both dermatologists share a post and alternate.
 const rounds=[
@@ -1198,6 +1223,7 @@ function fire(t,targets){
  if(id===0&&postLink(t,4))delay/=1.5;
  if(S.evTime&&S.event===1)delay*=1.45;
  if(S.boost>0)delay*=.53;
+ if(lv>=4&&(a||b))eventsOut('route-shot',t,prime);
  t.cd=delay*joseDelay(t);
 }
 function ultimate(t){
@@ -1638,6 +1664,7 @@ function drawFX(dt,now){
   if(o.age>=o.dur){fx.splice(i,1);continue}
   let {x,y,x2,y2,c,kind,id,text}=o,k=o.age/o.dur;
   g.save();g.globalAlpha=Math.min(1,2-k*2);
+  if(kind==='route-shot'){drawRouteShot(g,o,k);g.restore();continue}
   if(kind==='jose-toast'){
    joseMug(g,x,y-25*k,1-k*.45,now,calm);
    g.restore();continue
@@ -1943,6 +1970,11 @@ function drawFrame(now,dt=0){
     print(g,Math.ceil(Math.max(0,e.start+e.duration-S.guardia.clock))+' s',x,y-16,'#ffecad',13,'#192f44');
    }
    rect(g,x-17,y+11,34,17,'#102140');rect(g,x-15,y+11,30,2,d.c);print(g,(t.lv>=6?'★':'N')+t.lv,x,y+25,t.lv===TOP?'#ffdb39':'#fff',14);
+   if(t.path>=0){
+    const c=t.path===0?'#9affe5':'#ffdf93';
+    hdBox(g,x+17,y+10,16,18,4,t.path===0?'#10433c':'#4b331e',c,1.4);
+    print(g,t.path===0?'A':'B',x+25,y+24,c,12,'#172130');
+   }
    if(t.lv>=6&&t.reload<=0)print(g,"★",x+22,y-46,"#ffdb39",20,"#493019");
    if(t.lv<TOP&&S.cash>=costUp(t))print(g,"+",x+(t.lv>=6?-23:22),y-45,"#ffef6b",20,"#162042");
  }
@@ -1975,6 +2007,60 @@ function drawFrame(now,dt=0){
  drawFX(dt,now);
  if(S.haunt&&S.haunt.mode!==2){cinemaNun(g,now,S.haunt,calm);artNun(g,now)}
  comicGuardia(g,now,S,calm);
+ g.restore();
+}
+
+// Distinct silhouettes for each of the seven specializations and both routes.
+function drawRouteShot(g,o,k){
+ const a=o.text==='0',c=o.c,x=o.x2,y=o.y2,dx=o.x2-o.x,dy=o.y2-o.y;
+ const p=Math.min(1,k*1.85),glow=a?'#458e8444':'#b8592c44';
+ const X=o.x+dx*p,Y=o.y+dy*p-12*Math.sin(p*Math.PI);
+ if(a){
+  // Wide routes fan out from the target instead of drawing a narrow beam.
+  const s=13+k*28,yOff=s*.45;
+  g.globalAlpha*=.82;
+  for(let j=-1;j<=1;j++){
+   if(!j)continue;
+   stroke(g,[[X,Y],[X+j*s*.55,Y-yOff*.34],[X+j*s,Y-yOff]],1.8,c);
+   if(k>.20)routeMotif(g,o.id,true,X+j*s,Y-yOff,10+k*4,c,glow);
+  }
+ }else if(o.id===5||o.id===2){
+  // The B mist/glucose swap is wider, not a needle projectile.
+  g.setLineDash([5,4]);oval(g,x,y,12+p*37,6+p*18,glow,c);g.setLineDash([]);
+ }else{
+  const arc=Math.sin(p*Math.PI)*13;
+  stroke(g,[[o.x,o.y],[o.x+dx*p*.5,o.y+dy*p*.5-arc],[X,Y]],2.9,c);
+  if(o.id===0||o.id===6)stroke(g,[[o.x,o.y+4],[o.x+dx*p*.52,o.y+dy*p*.52+arc],[X,Y+5]],1.6,'#fff3c4');
+ }
+ routeMotif(g,o.id,a,X,Y,a?16:19,c,glow);
+}
+function routeMotif(g,id,a,x,y,s,c,glow){
+ g.save();g.translate(x,y);g.scale(s/17,s/17);
+ g.lineCap='round';g.lineJoin='round';g.strokeStyle=c;g.lineWidth=2.5;
+ const line=pts=>stroke(g,pts,2.2,c);
+ const cross=(w=5)=>{line([[-w,0],[w,0]]);line([[0,-w],[0,w]])};
+ if(id===0){
+  if(a){for(const [xx,yy] of [[0,-8],[-8,5],[8,5]])oval(g,xx,yy,3.5,3.5,glow,c)}
+  else{for(const yy of [-4,5]){hdBox(g,-9,yy-2.5,17,5,2,glow,c);line([[-2,yy-2],[-2,yy+2]])}}
+ }else if(id===1){
+  if(a){for(const xx of [-7,0,7]){hdBox(g,xx-3,-6,6,12,1,glow,c);line([[xx-1,-1],[xx+1,-1]])}}
+  else{g.beginPath();g.arc(0,0,8,0,Math.PI*2);g.stroke();cross(11)}
+ }else if(id===2){
+  if(a){hdBox(g,-7,-8,14,15,3,glow,c);line([[-4,1],[-1,1],[1,-4],[3,3],[5,3]])}
+  else {g.rotate(-.5);hdBox(g,-8,-3,14,6,2,glow,c);line([[-10,-5],[-10,5]]);line([[6,0],[11,0]]);}
+ }else if(id===3){
+  if(a){g.beginPath();g.moveTo(-10,0);g.quadraticCurveTo(0,-18,10,0);g.quadraticCurveTo(5,-4,0,0);g.quadraticCurveTo(-5,-4,-10,0);g.fillStyle=glow;g.fill();g.stroke();line([[0,0],[0,8],[5,8]])}
+  else{line([[0,-9],[8,-5],[7,4],[0,10],[-7,4],[-8,-5],[0,-9]]);cross(3)}
+ }else if(id===4){
+  if(a){line([[-9,3],[-4,0],[1,2],[6,-4],[9,-6]]);oval(g,9,-6,3,3,glow,c)}
+  else{for(const xx of [-7,1,8])oval(g,xx,xx===1?-3:3,5,3.8,glow,c)}
+ }else if(id===5){
+  if(a){line([[-8,-3],[6,-3],[6,4],[11,4]]);cross(3)}
+  else{g.beginPath();g.arc(0,0,7,-1,3.7);g.stroke();line([[-8,-1],[-8,-6],[-3,-6]])}
+ }else {
+  if(a){line([[-10,6],[-4,-5],[0,1],[6,-8],[10,1]]);oval(g,-10,6,2,2,glow,c);oval(g,10,1,2,2,glow,c)}
+  else{line([[-2,-10],[-8,2],[0,2],[-3,11],[10,-3],[2,-3],[5,-10]])}
+ }
  g.restore();
 }
 
@@ -4495,7 +4581,7 @@ function crowdPlan(n,window,theme){
  return out;
 }
 function areaSkill(t,p,power,kind,duration,radius,cap){
- const spell={kind,x:p.x,y:p.y,left:duration,total:duration,next:kind==='rune'?.34:0,radius,cap,power,lv:t.lv};
+ const spell={kind,x:p.x,y:p.y,left:duration,total:duration,next:kind==='rune'?.34:0,radius,cap,power,lv:t.lv,path:t.path};
  S.areaSkills??=[];
  S.areaSkills.push(spell);
  if(S.areaSkills.length>38)S.areaSkills.shift();
@@ -4518,7 +4604,7 @@ function areaSkillStep(dt){
   const hit=S.enemies.filter(p=>p.hp>0&&meters(a,p)<a.radius).sort((p,q)=>p.left-q.left).slice(0,a.cap);
   if(!mist&&!sun)eventsOut('arcane-pop',a);
   for(const p of hit){
-   if(mist)confusePatient(p,Math.min(3.2,2.1+a.lv*.11));
+   if(mist)confusePatient(p,Math.min(3.2,2.1+a.lv*.11)+(a.path===1?.8:0));
    else if(!sun)p.stun=Math.max(p.stun,p.type===3?.18:.62);
    treat(p,a.power*(p.type===3?.80:1),mist?5:sun?3:6,a.lv);
   }
@@ -4949,7 +5035,7 @@ const selectedTower=()=>S.towers.find(t=>t.slot===slotSel);
 function updateBoard(){
  get("targets").innerHTML=maps[S.map].slots.map(([x,y],i)=>{
    const t=S.towers.find(a=>a.slot===i);
-   return `<button type="button" data-act="slot" data-val="${i}" style="left:${x/8}%;top:${y/5.44}%" aria-label="${t?docs[t.id].name+' · puesto '+(i+1)+' · nivel '+t.lv:'Puesto libre '+(i+1)}"></button>`
+   return `<button type="button" data-act="slot" data-val="${i}" style="left:${x/8}%;top:${y/5.44}%" aria-label="${t?docs[t.id].name+' · puesto '+(i+1)+' · nivel '+t.lv+(t.path>=0?' · ruta '+(t.path===0?'A':'B'):''):'Puesto libre '+(i+1)}"></button>`
  }).join("");
  drawFrame(performance.now()/1000);
 }
@@ -4997,14 +5083,22 @@ function info(t){
  const upgrade=(a,label,sub)=>`<button class="up" data-act="upgrade" data-val="${a}"><span>${label}<small>${sub}</small></span><strong>${money(price)}</strong></button>`;
  const linked=(t.links||[]).map(i=>combos[i][2]);
  let options='';
- if(t.lv===3)options=d.branches.map((b,i)=>upgrade(i,(i?'B · ':'A · ')+b[0],b[1]+' · '+b[2])).join('');
+ if(t.lv===3)options='<div class="route-choices" aria-label="Comparar rutas A y B">'+d.branches.map((b,i)=>{
+  const [role,lead,later]=routeCards[t.id][i],letter=i?'B':'A';
+  return `<button class="route-choice route-${letter.toLowerCase()}" data-act="upgrade" data-val="${i}" aria-label="Ruta ${letter}: ${role}, ${price} monedas"><span class="route-heading"><b>${letter} · ${role}</b><strong>${money(price)}</strong></span><span class="route-drug">${b[0]}</span><span class="route-lead">${lead}</span><small>${later}</small></button>`
+ }).join('')+'</div>';
  else if(t.lv>=6){
   options=`<button data-act="ult" class="up special" id="ult">Activar poder</button>`;
   if(t.lv<TOP)options+=upgrade(-1,"Mejorar a nivel "+next.lv,'+'+Math.round((impact[next.lv]/impact[t.lv]-1)*100)+' % potencia · +6 de alcance base · −2 s de recarga');
  }
- else options=upgrade(-1,"Mejorar a nivel "+(t.lv+1),ability(next));
+ else {
+  const boost=Math.round((impact[next.lv]/impact[t.lv]-1)*100);
+  const milestone=t.lv===4?routeCards[t.id][t.path]?.[2]:'';
+  options=upgrade(-1,"Mejorar a nivel "+(t.lv+1),`+${boost} % potencia base · +6 de alcance base${milestone?' · '+milestone:' · '+ability(next)}`);
+ }
  get("roster").innerHTML=`<div class="info ${t.lv===3?"split":""}" style="--tcolor:${d.c}">
  <div class="infohead">${avatar(t.id)}<div><strong>${d.short} · Niv. ${t.lv}</strong><small>${d.job} · Puesto ${t.slot+1}</small></div><button class="mini" data-act="deselect" aria-label="Volver al equipo">${icon('close')}</button></div>
+ ${t.path>=0?`<div class="route-selected route-${t.path===0?'a':'b'}">${t.path===0?'A':'B'} · ${routeCards[t.id][t.path][0]}</div>`:''}
  <div class="tierbar" aria-label="Nivel ${t.lv} de ${TOP}">${Array.from({length:TOP},(_,i)=>`<span class="${i>=t.lv?'':i<5?'earned':'legend'}"></span>`).join("")}</div>
  ${options}
  <details class="post-details"><summary>${ability(t)} · detalles</summary><p class="infocopy">${t.lv===3?'Elegí una ruta para el resto de la guardia.':t.lv>=6?d.effect+' <b class="goldtext">'+(t.lv===TOP?'Nivel máximo · ':'')+'Recarga de '+recharge(t.lv)+' s.</b>':t.lv>3?d.branches[t.path][2]:d.desc}</p></details>
@@ -5272,6 +5366,12 @@ eventsOut=(k,v,q,i,lv)=>{
     v==='storm'||v==='supernatural'?2.2:1.1);
    break;
  case 'marflash':effects('number',v.x+12,v.y-20,'#ffe2ad','✦',0,0,0,.48);break;
+ case 'route-shot': {
+   const renders=t=>t===3||t===5||t===6;
+   if(profile.quality==='baja'&&v.shots%2===0)break;
+   effects('route-shot',v.x,v.y-19,v.path===0?'#a4ffe9':'#ffda8a',String(v.path),q.x,q.y-11,v.id,renders(v.id)?.62:.45);
+   break;
+ }
  case "shot":effects("shot",v.x,v.y-21,color(i),String(lv),q.x,q.y-15,i,i===1?.40:.31);noise("shot",i,lv);break;
  case "impact":
    effects("impact",v.x,v.y-13,color(i),String(lv.lv),0,0,i,.36);

@@ -256,7 +256,7 @@ const selectedTower=()=>S.towers.find(t=>t.slot===slotSel);
 function updateBoard(){
  get("targets").innerHTML=maps[S.map].slots.map(([x,y],i)=>{
    const t=S.towers.find(a=>a.slot===i);
-   return `<button type="button" data-act="slot" data-val="${i}" style="left:${x/8}%;top:${y/5.44}%" aria-label="${t?docs[t.id].name+' · puesto '+(i+1)+' · nivel '+t.lv:'Puesto libre '+(i+1)}"></button>`
+   return `<button type="button" data-act="slot" data-val="${i}" style="left:${x/8}%;top:${y/5.44}%" aria-label="${t?docs[t.id].name+' · puesto '+(i+1)+' · nivel '+t.lv+(t.path>=0?' · ruta '+(t.path===0?'A':'B'):''):'Puesto libre '+(i+1)}"></button>`
  }).join("");
  drawFrame(performance.now()/1000);
 }
@@ -304,14 +304,22 @@ function info(t){
  const upgrade=(a,label,sub)=>`<button class="up" data-act="upgrade" data-val="${a}"><span>${label}<small>${sub}</small></span><strong>${money(price)}</strong></button>`;
  const linked=(t.links||[]).map(i=>combos[i][2]);
  let options='';
- if(t.lv===3)options=d.branches.map((b,i)=>upgrade(i,(i?'B · ':'A · ')+b[0],b[1]+' · '+b[2])).join('');
+ if(t.lv===3)options='<div class="route-choices" aria-label="Comparar rutas A y B">'+d.branches.map((b,i)=>{
+  const [role,lead,later]=routeCards[t.id][i],letter=i?'B':'A';
+  return `<button class="route-choice route-${letter.toLowerCase()}" data-act="upgrade" data-val="${i}" aria-label="Ruta ${letter}: ${role}, ${price} monedas"><span class="route-heading"><b>${letter} · ${role}</b><strong>${money(price)}</strong></span><span class="route-drug">${b[0]}</span><span class="route-lead">${lead}</span><small>${later}</small></button>`
+ }).join('')+'</div>';
  else if(t.lv>=6){
   options=`<button data-act="ult" class="up special" id="ult">Activar poder</button>`;
   if(t.lv<TOP)options+=upgrade(-1,"Mejorar a nivel "+next.lv,'+'+Math.round((impact[next.lv]/impact[t.lv]-1)*100)+' % potencia · +6 de alcance base · −2 s de recarga');
  }
- else options=upgrade(-1,"Mejorar a nivel "+(t.lv+1),ability(next));
+ else {
+  const boost=Math.round((impact[next.lv]/impact[t.lv]-1)*100);
+  const milestone=t.lv===4?routeCards[t.id][t.path]?.[2]:'';
+  options=upgrade(-1,"Mejorar a nivel "+(t.lv+1),`+${boost} % potencia base · +6 de alcance base${milestone?' · '+milestone:' · '+ability(next)}`);
+ }
  get("roster").innerHTML=`<div class="info ${t.lv===3?"split":""}" style="--tcolor:${d.c}">
  <div class="infohead">${avatar(t.id)}<div><strong>${d.short} · Niv. ${t.lv}</strong><small>${d.job} · Puesto ${t.slot+1}</small></div><button class="mini" data-act="deselect" aria-label="Volver al equipo">${icon('close')}</button></div>
+ ${t.path>=0?`<div class="route-selected route-${t.path===0?'a':'b'}">${t.path===0?'A':'B'} · ${routeCards[t.id][t.path][0]}</div>`:''}
  <div class="tierbar" aria-label="Nivel ${t.lv} de ${TOP}">${Array.from({length:TOP},(_,i)=>`<span class="${i>=t.lv?'':i<5?'earned':'legend'}"></span>`).join("")}</div>
  ${options}
  <details class="post-details"><summary>${ability(t)} · detalles</summary><p class="infocopy">${t.lv===3?'Elegí una ruta para el resto de la guardia.':t.lv>=6?d.effect+' <b class="goldtext">'+(t.lv===TOP?'Nivel máximo · ':'')+'Recarga de '+recharge(t.lv)+' s.</b>':t.lv>3?d.branches[t.path][2]:d.desc}</p></details>
@@ -579,6 +587,12 @@ eventsOut=(k,v,q,i,lv)=>{
     v==='storm'||v==='supernatural'?2.2:1.1);
    break;
  case 'marflash':effects('number',v.x+12,v.y-20,'#ffe2ad','✦',0,0,0,.48);break;
+ case 'route-shot': {
+   const renders=t=>t===3||t===5||t===6;
+   if(profile.quality==='baja'&&v.shots%2===0)break;
+   effects('route-shot',v.x,v.y-19,v.path===0?'#a4ffe9':'#ffda8a',String(v.path),q.x,q.y-11,v.id,renders(v.id)?.62:.45);
+   break;
+ }
  case "shot":effects("shot",v.x,v.y-21,color(i),String(lv),q.x,q.y-15,i,i===1?.40:.31);noise("shot",i,lv);break;
  case "impact":
    effects("impact",v.x,v.y-13,color(i),String(lv.lv),0,0,i,.36);

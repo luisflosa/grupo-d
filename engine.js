@@ -312,6 +312,7 @@ function fire(t,targets){
  if(id===0&&postLink(t,4))delay/=1.5;
  if(S.evTime&&S.event===1)delay*=1.45;
  if(S.boost>0)delay*=.53;
+ if(lv>=4&&(a||b))eventsOut('route-shot',t,prime);
  t.cd=delay*joseDelay(t);
 }
 function ultimate(t){
