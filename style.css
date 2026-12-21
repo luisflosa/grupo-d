@@ -423,3 +423,5 @@ img.face{image-rendering:auto}
 
 #consult {width:100%; min-height:38px; margin:7px 0 1px; font-size:.85rem; border:1px solid #c099ee; color:#f3e7ff; background:linear-gradient(145deg,#523972,#252a55); border-radius:10px; font-weight:850}
 #consult:disabled {opacity:.52; cursor:default}
+
+#grid .copies {border-radius:4px;background:#194452;color:#b6f8e6;padding:0 3px}

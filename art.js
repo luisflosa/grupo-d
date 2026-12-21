@@ -477,19 +477,18 @@ function drawFrame(now,dt=0){
    g.fillStyle=Math.sin(now*5)>0?'#4eedff44':'#fff0';g.fillRect(x===0?0:x-29,y-21,29,42)
  }
  g.lineJoin='round';
- const lead=S.towers.find(t=>t.id===5);
- if(lead)for(const t of S.towers.filter(t=>t.support)){
+ for(const t of S.towers){
+  const lead=t.supportSlot==null?null:S.towers.find(d=>d.slot===t.supportSlot);
+  if(!lead)continue;
   g.setLineDash([7,6]);g.lineDashOffset=-now*16;stroke(g,[[lead.x,lead.y],[t.x,t.y]],3,"#7afff0d6");g.setLineDash([])
  }
  const selected=S.towers.find(a=>a.slot===slotSel);
  if(selected){
   g.setLineDash([6,6]);oval(g,selected.x,selected.y,selected.range,selected.range,"#78ecff22","#ffffffaa");g.setLineDash([])
  }
- const show=S.towers.length<docs.length;
  for(let j=0;j<m.slots.length;j++){
    const t=S.towers.find(a=>a.slot===j);let [x,y]=m.slots[j];
    const active=slotSel===j,cc=active?"#ffdf46":t?color(t.id):docSel>=0?"#53ffde":"#bcebf6";
-   if(!t&&!show)continue;
    hdStand(g,x,y,t,cc,active,now,j);
    if(active||(!t&&docSel>=0)){g.setLineDash([6,5]);g.lineDashOffset=-now*14;oval(g,x,y,37,24,'#fff0',cc);g.setLineDash([])}
    if(!t)continue;

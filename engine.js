@@ -114,28 +114,42 @@ function fresh(level,infinite=false) {
 }
 function rng(){S.seed=(Math.imul(S.seed,1664525)+1013904223)>>>0;return S.seed/4294967296}
 function hasLink(id){return S.links.includes(id)}
-function computeLinks(){
- const before=S.links;
+function postLink(t,id){return t?.links?.includes(id)===true}
+function completeTeam(){return new Set(S.towers.map(t=>t.id)).size===docs.length}
+const diegoGlobal=t=>t.id===5&&t.lv>=5&&t.path===0;
+function computeLinks(quiet=false){
+ const before=S.links||[];
  S.links=[];
- const byId=i=>S.towers.find(t=>t.id===i);
+ const roster=docs.map((_,i)=>S.towers.filter(t=>t.id===i));
+ for(const t of S.towers)t.links=[];
  combos.forEach(([a,b,title],i)=>{
-   let d=byId(a),e=byId(b);
-   if(d&&e&&(meters(d,e)<=222||((a===5||b===5)&&byId(5).lv>=5&&byId(5).path===0))){
-     S.links.push(i);
-     if(!before.includes(i))eventsOut('combo',title);
+   for(const d of roster[a])for(const e of roster[b]){
+    if(meters(d,e)>222&&!diegoGlobal(d)&&!diegoGlobal(e))continue;
+    if(!postLink(d,i))d.links.push(i);
+    if(!postLink(e,i))e.links.push(i);
+   }
+   if(roster[a].some(t=>postLink(t,i))){
+    S.links.push(i);
+    if(!quiet&&!before.includes(i))eventsOut('combo',title);
    }
  });
- const diego=byId(5);
  for(const t of S.towers){
-   t.support=!!diego&&t!==diego&&(meters(t,diego)<=(diego.lv>=4&&diego.path===0?245:178)||(diego.path===0&&diego.lv>=5));
+   const partners=t.id===5?[]:roster[5].filter(d=>diegoGlobal(d)||meters(t,d)<=(d.lv>=4&&d.path===0?245:178));
+   // Choose one eligible support, never stack multiple copies of Diego.
+   const best=partners.sort((a,b)=>(b.path===0)-(a.path===0)||meters(t,a)-meters(t,b)||a.slot-b.slot)[0];
+   t.supportSlot=best?.slot??null;
+   t.supportRate=best?(best.path===0?1.42:1.2):1;
    t.range=docs[t.id].range+6*(t.lv-1);
    if(t.id===1&&t.path===1)t.range*=2;
-   if(t.id===4&&hasLink(2))t.range*=1.4;
+   if(t.id===4&&postLink(t,2))t.range*=1.4;
  }
- if(S.towers.length===7){if(!profile.stats.full)bump('full');if(diego.path===0&&diego.lv>=5&&!profile.stats.link)bump('link')}
+ if(completeTeam()&&!quiet){
+  if(!profile.stats.full)bump('full');
+  if(roster[5].some(diegoGlobal)&&!profile.stats.link)bump('link');
+ }
 }
 function hire(id,slot){
- if(!docs[id]||S.cash<docs[id].price||S.towers.some(t=>t.slot===slot||t.id===id)||!maps[S.map].slots[slot])return false;
+ if(!docs[id]||S.cash<docs[id].price||S.towers.some(t=>t.slot===slot)||!maps[S.map].slots[slot])return false;
  let [x,y]=maps[S.map].slots[slot];
  const t={id,x,y,slot,lv:1,path:-1,cd:0,paid:docs[id].price,shots:0,reload:0,blink:0};
  S.towers.push(t);S.cash-=t.paid;
@@ -218,9 +232,9 @@ function launch(){
  guardiaLaunch();marianaWave();joseWave();jeffersonWave();eventsOut('session');
  return true;
 }
-function treat(e,points,source=-1,lv=1){
+function treat(e,points,source=-1,lv=1,tower=null){
  if(e.hp<=0)return;
- let amount=points*(source===e.kind?1.45:1)*(e.mark>0?(source===0&&hasLink(0)?1.9:1.35):1);
+ let amount=points*(source===e.kind?1.45:1)*(e.mark>0?(source===0&&postLink(tower,0)?1.9:1.35):1);
  // Cosmetic critical: shows the existing specialty bonus without changing balance.
  const critical=source>=0&&source===e.kind&&!(e.shield&&e.mark<=0);
  if(e.shield&&e.mark<=0){amount*=.48;if(e.hp<e.max*.67)e.shield=false}
@@ -243,7 +257,7 @@ function fire(t,targets){
  t.blink=.2;t.shots++;t.aim=prime.x<t.x?-1:1;
  const area=(target,range)=>S.enemies.filter(e=>e!==target&&e.hp>0&&meters(e,target)<range);
  const apply=(e,amount,position=t)=>{
-   eventsOut("shot",position,e,id,lv);treat(e,amount,id,lv);
+   eventsOut("shot",position,e,id,lv);treat(e,amount,id,lv,t);
  };
  if(id===0){
    if(lv>=4)bump("carba");
@@ -258,18 +272,18 @@ function fire(t,targets){
  }
  if(id===2){
    const list=b?[prime,...area(prime,lv>=5?127:80)]:targets.slice(0,a?3:1);
-   list.forEach((e,k)=>{e.slow=(hasLink(1)?2:1)*(a?2.3:1.35);apply(e,power*(b?(lv>=5?2.75:1.4):1)*(k&&b?.48:1))});
+   list.forEach((e,k)=>{e.slow=(postLink(t,1)?2:1)*(a?2.3:1.35);apply(e,power*(b?(lv>=5?2.75:1.4):1)*(k&&b?.48:1))});
    if(b&&lv>=5)delay*=1.6;
  }
  if(id===3){
    for(let e of targets.slice(0,2)){
      if(e.hp<=0)continue;
      apply(e,power*(b?1.8:1));
-     area(e,a?124:62).forEach(other=>treat(other,power*.38,id,lv));
+     area(e,a?124:62).forEach(other=>treat(other,power*.38,id,lv,t));
    }
  }
  if(id===4||id===6){
-   const max=id===4?(b?(lv>=5?8:5):3):(a?5:2)+(hasLink(6)?1:0);
+   const max=id===4?(b?(lv>=5?8:5):3):(a?5:2)+(postLink(t,6)?1:0);
    let last=t;
    let list=[prime],remain=S.enemies.filter(e=>e.hp>0&&e!==prime);
    while(list.length<max){
@@ -278,20 +292,20 @@ function fire(t,targets){
      if(ix<0)break;list.push(remain.splice(ix,1)[0])
    }
    list.forEach((e,i)=>{
-    if(id===6&&t.shots%3===0)e.stun=Math.max(e.stun,hasLink(3)?.52:.19);
+    if(id===6&&t.shots%3===0)e.stun=Math.max(e.stun,postLink(t,3)?.52:.19);
     apply(e,power*(i?.61:1)*(id===4&&a?(e.type>=2?2.95:1.45):1),last);last=e;
    })
    if(id===4&&b&&lv>=5)bump("scope",list.length);
    if(id===6&&b){delay*=.52;bump("pace")}
-   if(id===4&&hasLink(5))delay/=1.45;
+   if(id===4&&postLink(t,5))delay/=1.45;
  }
  if(id===5){
    apply(prime,power);
    if(b)[prime,...area(prime,109)].forEach(e=>{e.slow=1;e.stun=Math.max(e.stun,.2);if(e!==prime)apply(e,power*.8,prime)});
    if(S.evTime&&S.event===5)delay*=2;
  }
- if(t.support)delay/=S.towers.some(t=>t.id===5&&t.path===0)?1.42:1.2;
- if(id===0&&hasLink(4))delay/=1.5;
+ delay/=t.supportRate||1;
+ if(id===0&&postLink(t,4))delay/=1.5;
  if(S.evTime&&S.event===1)delay*=1.45;
  if(S.boost>0)delay*=.53;
  t.cd=delay*joseDelay(t);
@@ -306,16 +320,16 @@ function ultimate(t){
  S.freeze=Math.max(S.freeze,stop);
  for(let e of S.enemies){
    if(id===1){e.mark=8;e.shield=false}
-   if(a)treat(e,Math.max(e.max*a,60),id,t.lv);
+   if(a)treat(e,Math.max(e.max*a,60),id,t.lv,t);
  }
- eventsOut("special",id);return true;
+ eventsOut("special",id,t);return true;
 }
 function powerup(i){
  if(S.used[i]||S.phase!=='wave')return false;
  if(i===0)S.boost=9;
  if(i===1){if(S.beds===MAXBEDS)return false;S.beds=Math.min(MAXBEDS,S.beds+3)}
  if(i===2){
-  if(S.towers.length<7||!S.enemies.length)return false;
+  if(!completeTeam()||!S.enemies.length)return false;
   for(const p of S.enemies)treat(p,p.max*4);
  }
  S.used[i]=true;eventsOut('power',i);return true

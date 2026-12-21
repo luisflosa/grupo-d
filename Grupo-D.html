@@ -99,7 +99,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="grupo-d-release" content="arcade-13">
+<meta name="grupo-d-release" content="arcade-14">
 <meta name="theme-color" content="#081638"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Grupo D">
@@ -537,6 +537,8 @@ img.face{image-rendering:auto}
 #consult {width:100%; min-height:38px; margin:7px 0 1px; font-size:.85rem; border:1px solid #c099ee; color:#f3e7ff; background:linear-gradient(145deg,#523972,#252a55); border-radius:10px; font-weight:850}
 #consult:disabled {opacity:.52; cursor:default}
 
+#grid .copies {border-radius:4px;background:#194452;color:#b6f8e6;padding:0 3px}
+
 </style>
 </head>
 <body>
@@ -912,28 +914,42 @@ function fresh(level,infinite=false) {
 }
 function rng(){S.seed=(Math.imul(S.seed,1664525)+1013904223)>>>0;return S.seed/4294967296}
 function hasLink(id){return S.links.includes(id)}
-function computeLinks(){
- const before=S.links;
+function postLink(t,id){return t?.links?.includes(id)===true}
+function completeTeam(){return new Set(S.towers.map(t=>t.id)).size===docs.length}
+const diegoGlobal=t=>t.id===5&&t.lv>=5&&t.path===0;
+function computeLinks(quiet=false){
+ const before=S.links||[];
  S.links=[];
- const byId=i=>S.towers.find(t=>t.id===i);
+ const roster=docs.map((_,i)=>S.towers.filter(t=>t.id===i));
+ for(const t of S.towers)t.links=[];
  combos.forEach(([a,b,title],i)=>{
-   let d=byId(a),e=byId(b);
-   if(d&&e&&(meters(d,e)<=222||((a===5||b===5)&&byId(5).lv>=5&&byId(5).path===0))){
-     S.links.push(i);
-     if(!before.includes(i))eventsOut('combo',title);
+   for(const d of roster[a])for(const e of roster[b]){
+    if(meters(d,e)>222&&!diegoGlobal(d)&&!diegoGlobal(e))continue;
+    if(!postLink(d,i))d.links.push(i);
+    if(!postLink(e,i))e.links.push(i);
+   }
+   if(roster[a].some(t=>postLink(t,i))){
+    S.links.push(i);
+    if(!quiet&&!before.includes(i))eventsOut('combo',title);
    }
  });
- const diego=byId(5);
  for(const t of S.towers){
-   t.support=!!diego&&t!==diego&&(meters(t,diego)<=(diego.lv>=4&&diego.path===0?245:178)||(diego.path===0&&diego.lv>=5));
+   const partners=t.id===5?[]:roster[5].filter(d=>diegoGlobal(d)||meters(t,d)<=(d.lv>=4&&d.path===0?245:178));
+   // Choose one eligible support, never stack multiple copies of Diego.
+   const best=partners.sort((a,b)=>(b.path===0)-(a.path===0)||meters(t,a)-meters(t,b)||a.slot-b.slot)[0];
+   t.supportSlot=best?.slot??null;
+   t.supportRate=best?(best.path===0?1.42:1.2):1;
    t.range=docs[t.id].range+6*(t.lv-1);
    if(t.id===1&&t.path===1)t.range*=2;
-   if(t.id===4&&hasLink(2))t.range*=1.4;
+   if(t.id===4&&postLink(t,2))t.range*=1.4;
  }
- if(S.towers.length===7){if(!profile.stats.full)bump('full');if(diego.path===0&&diego.lv>=5&&!profile.stats.link)bump('link')}
+ if(completeTeam()&&!quiet){
+  if(!profile.stats.full)bump('full');
+  if(roster[5].some(diegoGlobal)&&!profile.stats.link)bump('link');
+ }
 }
 function hire(id,slot){
- if(!docs[id]||S.cash<docs[id].price||S.towers.some(t=>t.slot===slot||t.id===id)||!maps[S.map].slots[slot])return false;
+ if(!docs[id]||S.cash<docs[id].price||S.towers.some(t=>t.slot===slot)||!maps[S.map].slots[slot])return false;
  let [x,y]=maps[S.map].slots[slot];
  const t={id,x,y,slot,lv:1,path:-1,cd:0,paid:docs[id].price,shots:0,reload:0,blink:0};
  S.towers.push(t);S.cash-=t.paid;
@@ -1016,9 +1032,9 @@ function launch(){
  guardiaLaunch();marianaWave();joseWave();jeffersonWave();eventsOut('session');
  return true;
 }
-function treat(e,points,source=-1,lv=1){
+function treat(e,points,source=-1,lv=1,tower=null){
  if(e.hp<=0)return;
- let amount=points*(source===e.kind?1.45:1)*(e.mark>0?(source===0&&hasLink(0)?1.9:1.35):1);
+ let amount=points*(source===e.kind?1.45:1)*(e.mark>0?(source===0&&postLink(tower,0)?1.9:1.35):1);
  // Cosmetic critical: shows the existing specialty bonus without changing balance.
  const critical=source>=0&&source===e.kind&&!(e.shield&&e.mark<=0);
  if(e.shield&&e.mark<=0){amount*=.48;if(e.hp<e.max*.67)e.shield=false}
@@ -1041,7 +1057,7 @@ function fire(t,targets){
  t.blink=.2;t.shots++;t.aim=prime.x<t.x?-1:1;
  const area=(target,range)=>S.enemies.filter(e=>e!==target&&e.hp>0&&meters(e,target)<range);
  const apply=(e,amount,position=t)=>{
-   eventsOut("shot",position,e,id,lv);treat(e,amount,id,lv);
+   eventsOut("shot",position,e,id,lv);treat(e,amount,id,lv,t);
  };
  if(id===0){
    if(lv>=4)bump("carba");
@@ -1056,18 +1072,18 @@ function fire(t,targets){
  }
  if(id===2){
    const list=b?[prime,...area(prime,lv>=5?127:80)]:targets.slice(0,a?3:1);
-   list.forEach((e,k)=>{e.slow=(hasLink(1)?2:1)*(a?2.3:1.35);apply(e,power*(b?(lv>=5?2.75:1.4):1)*(k&&b?.48:1))});
+   list.forEach((e,k)=>{e.slow=(postLink(t,1)?2:1)*(a?2.3:1.35);apply(e,power*(b?(lv>=5?2.75:1.4):1)*(k&&b?.48:1))});
    if(b&&lv>=5)delay*=1.6;
  }
  if(id===3){
    for(let e of targets.slice(0,2)){
      if(e.hp<=0)continue;
      apply(e,power*(b?1.8:1));
-     area(e,a?124:62).forEach(other=>treat(other,power*.38,id,lv));
+     area(e,a?124:62).forEach(other=>treat(other,power*.38,id,lv,t));
    }
  }
  if(id===4||id===6){
-   const max=id===4?(b?(lv>=5?8:5):3):(a?5:2)+(hasLink(6)?1:0);
+   const max=id===4?(b?(lv>=5?8:5):3):(a?5:2)+(postLink(t,6)?1:0);
    let last=t;
    let list=[prime],remain=S.enemies.filter(e=>e.hp>0&&e!==prime);
    while(list.length<max){
@@ -1076,20 +1092,20 @@ function fire(t,targets){
      if(ix<0)break;list.push(remain.splice(ix,1)[0])
    }
    list.forEach((e,i)=>{
-    if(id===6&&t.shots%3===0)e.stun=Math.max(e.stun,hasLink(3)?.52:.19);
+    if(id===6&&t.shots%3===0)e.stun=Math.max(e.stun,postLink(t,3)?.52:.19);
     apply(e,power*(i?.61:1)*(id===4&&a?(e.type>=2?2.95:1.45):1),last);last=e;
    })
    if(id===4&&b&&lv>=5)bump("scope",list.length);
    if(id===6&&b){delay*=.52;bump("pace")}
-   if(id===4&&hasLink(5))delay/=1.45;
+   if(id===4&&postLink(t,5))delay/=1.45;
  }
  if(id===5){
    apply(prime,power);
    if(b)[prime,...area(prime,109)].forEach(e=>{e.slow=1;e.stun=Math.max(e.stun,.2);if(e!==prime)apply(e,power*.8,prime)});
    if(S.evTime&&S.event===5)delay*=2;
  }
- if(t.support)delay/=S.towers.some(t=>t.id===5&&t.path===0)?1.42:1.2;
- if(id===0&&hasLink(4))delay/=1.5;
+ delay/=t.supportRate||1;
+ if(id===0&&postLink(t,4))delay/=1.5;
  if(S.evTime&&S.event===1)delay*=1.45;
  if(S.boost>0)delay*=.53;
  t.cd=delay*joseDelay(t);
@@ -1104,16 +1120,16 @@ function ultimate(t){
  S.freeze=Math.max(S.freeze,stop);
  for(let e of S.enemies){
    if(id===1){e.mark=8;e.shield=false}
-   if(a)treat(e,Math.max(e.max*a,60),id,t.lv);
+   if(a)treat(e,Math.max(e.max*a,60),id,t.lv,t);
  }
- eventsOut("special",id);return true;
+ eventsOut("special",id,t);return true;
 }
 function powerup(i){
  if(S.used[i]||S.phase!=='wave')return false;
  if(i===0)S.boost=9;
  if(i===1){if(S.beds===MAXBEDS)return false;S.beds=Math.min(MAXBEDS,S.beds+3)}
  if(i===2){
-  if(S.towers.length<7||!S.enemies.length)return false;
+  if(!completeTeam()||!S.enemies.length)return false;
   for(const p of S.enemies)treat(p,p.max*4);
  }
  S.used[i]=true;eventsOut('power',i);return true
@@ -1800,19 +1816,18 @@ function drawFrame(now,dt=0){
    g.fillStyle=Math.sin(now*5)>0?'#4eedff44':'#fff0';g.fillRect(x===0?0:x-29,y-21,29,42)
  }
  g.lineJoin='round';
- const lead=S.towers.find(t=>t.id===5);
- if(lead)for(const t of S.towers.filter(t=>t.support)){
+ for(const t of S.towers){
+  const lead=t.supportSlot==null?null:S.towers.find(d=>d.slot===t.supportSlot);
+  if(!lead)continue;
   g.setLineDash([7,6]);g.lineDashOffset=-now*16;stroke(g,[[lead.x,lead.y],[t.x,t.y]],3,"#7afff0d6");g.setLineDash([])
  }
  const selected=S.towers.find(a=>a.slot===slotSel);
  if(selected){
   g.setLineDash([6,6]);oval(g,selected.x,selected.y,selected.range,selected.range,"#78ecff22","#ffffffaa");g.setLineDash([])
  }
- const show=S.towers.length<docs.length;
  for(let j=0;j<m.slots.length;j++){
    const t=S.towers.find(a=>a.slot===j);let [x,y]=m.slots[j];
    const active=slotSel===j,cc=active?"#ffdf46":t?color(t.id):docSel>=0?"#53ffde":"#bcebf6";
-   if(!t&&!show)continue;
    hdStand(g,x,y,t,cc,active,now,j);
    if(active||(!t&&docSel>=0)){g.setLineDash([6,5]);g.lineDashOffset=-now*14;oval(g,x,y,37,24,'#fff0',cc);g.setLineDash([])}
    if(!t)continue;
@@ -4494,7 +4509,7 @@ function campaign(){
  show("campaign","Campaña",`<p>${profile.stars.reduce((a,b)=>a+b,0)} de 75 estrellas · 25 guardias · 350 oleadas</p>${teamProgress()}${rows}${btn('infinite','Modo infinito · Récord de '+profile.best+' oleadas','gold')}`)
 }
 function team(){
- show('team','Equipo del Grupo D',`<p>Ocho médicos y siete puestos. Elegí a quién querés conocer.</p><div class="teamlist">${docs.map((d,i)=>`<button data-act="bio" data-val="${i}">${avatar(i)}<span>${d.name}<small style="color:${d.c}">${d.job}</small></span></button>`).join('')}<button data-act="combos">${icon("users")} Combinaciones</button></div><div class="credits">Personajes y diálogos de ficción. Los poderes son parte del juego y no constituyen indicaciones médicas.</div>`)
+ show('team','Equipo del Grupo D',`<p>Ocho médicos en siete especialidades. Elegí a quién querés conocer.</p><div class="teamlist">${docs.map((d,i)=>`<button data-act="bio" data-val="${i}">${avatar(i)}<span>${d.name}<small style="color:${d.c}">${d.job}</small></span></button>`).join('')}<button data-act="combos">${icon("users")} Combinaciones</button></div><div class="credits">Personajes y diálogos de ficción. Los poderes son parte del juego y no constituyen indicaciones médicas.</div>`)
 }
 function bio(id){
  const d=docs[id];currentBio=id;
@@ -4507,8 +4522,8 @@ function bio(id){
  <div class="pair follow">${btn("team","Equipo")}${btn("bio","Siguiente","",(id+1)%7)}</div>`)
 }
 function synergy(){
- show("combos","Combinaciones",`<p>Colocá estos puestos cerca, a una distancia de hasta 222 unidades, para activar sus ventajas.</p>${combos.map(([a,b,title,desc],i)=>`<div class="branch"><b>${docs[a].short} + ${docs[b].short}${visibleGame&&hasLink(i)?" · Activa":""}</b><span>${title}</span><small>${desc}</small></div>`).join('')}
- <div class="branch"><b>Junta médica</b><small>Reuní los siete puestos para resolver todos los casos en pantalla una vez por guardia.</small></div>${btn(visibleGame?"close":"team",visibleGame?"Volver al mapa":"Equipo")}`)
+ show("combos","Combinaciones",`<p>Colocá estos puestos cerca, a una distancia de hasta 222 unidades, para activar sus ventajas. Repetir una especialidad no crea alianzas ni multiplica el bono de un puesto.</p>${combos.map(([a,b,title,desc],i)=>`<div class="branch"><b>${docs[a].short} + ${docs[b].short}${visibleGame&&hasLink(i)?" · Activa":""}</b><span>${title}</span><small>${desc}</small></div>`).join('')}
+ <div class="branch"><b>Junta médica</b><small>Reuní las siete especialidades para resolver todos los casos en pantalla una vez por guardia.</small></div>${btn(visibleGame?"close":"team",visibleGame?"Volver al mapa":"Equipo")}`)
 }
 function achievements(){
  let done=prizes.filter(p=>profile.stats[p[2]]>=p[3]).length;
@@ -4535,7 +4550,7 @@ function previewclip(id){
 }
 function guide(){
  const instructions=[
-  ['users','Armá el equipo','Tocá un puesto con el signo + y elegí un médico. También podés elegir primero al médico. Conviene cubrir las curvas para atender dos tramos.'],
+  ['users','Armá el equipo','Tocá un puesto con el signo + y elegí un médico. Podés contratar al mismo médico en varios puestos. Cada puesto se mejora por separado. Conviene cubrir las curvas para atender dos tramos.'],
   ['waves','Iniciá la oleada','Los pacientes siguen las flechas. Cada barra muestra los pendientes. Cuando llega a cero, el caso se resuelve y recibís monedas. El color indica qué especialidad tiene ventaja.'],
   ['heart','Cuidá las camillas','Un caso sin resolver ocupa una camilla. Los complejos ocupan dos y los jefes cuatro. Si no quedan libres, perdés. Conservá las ocho para ganar tres estrellas.'],
   ['coin','Mejorá los puestos','Tocá a un médico. Tras el nivel 3, elegí una ruta. Desde el 6 podés activar su poder. Hasta el 10 ganás potencia y alcance y reducís la recarga. Si lo retirás recuperás un 80 %.'],
@@ -4594,7 +4609,7 @@ function chooseMission(level,inf=false){
  }else startGame(level,inf)
 }
 function startGame(level=0,inf=false,resume=false){
- if(resume&&savedGame)S=savedGame;
+ if(resume&&savedGame){S=savedGame;computeLinks(true)}
  else fresh(level,inf);
  autoLeft=null;autoDisplay=-1;resetChat();clearTimeout(evTimer);clearTimeout(toastTimer);
  slotSel=-1;docSel=-1;fx.length=0;
@@ -4607,7 +4622,7 @@ const selectedTower=()=>S.towers.find(t=>t.slot===slotSel);
 function updateBoard(){
  get("targets").innerHTML=maps[S.map].slots.map(([x,y],i)=>{
    const t=S.towers.find(a=>a.slot===i);
-   return `<button type="button" data-act="slot" data-val="${i}" style="left:${x/8}%;top:${y/5.44}%" aria-label="${t?docs[t.id].name+' nivel '+t.lv:'Puesto libre '+(i+1)}" ${!t&&S.towers.length===7?'hidden':''}></button>`
+   return `<button type="button" data-act="slot" data-val="${i}" style="left:${x/8}%;top:${y/5.44}%" aria-label="${t?docs[t.id].name+' · puesto '+(i+1)+' · nivel '+t.lv:'Puesto libre '+(i+1)}"></button>`
  }).join("");
  drawFrame(performance.now()/1000);
 }
@@ -4622,10 +4637,10 @@ function pickSlot(idx){
  refresh();
 }
 function pickDoc(idx){
- const d=docs[idx],t=S.towers.find(t=>t.id===idx);
- if(t){slotSel=t.slot;docSel=-1}
- else if(d.price>S.cash){toast('Te faltan '+(d.price-S.cash)+' monedas.');return}
- else if(slotSel>=0&&!selectedTower()){hire(idx,slotSel);docSel=slotSel=-1}
+ const d=docs[idx];
+ if(S.towers.length>=maps[S.map].slots.length){toast('No quedan puestos libres. Tocá un médico del mapa para mejorarlo.');return}
+ if(d.price>S.cash){toast('Te faltan '+(d.price-S.cash)+' monedas.');return}
+ if(slotSel>=0&&!selectedTower()){hire(idx,slotSel);docSel=slotSel=-1}
  else {slotSel=-1;docSel=docSel===idx?-1:idx}
  refresh();
 }
@@ -4636,23 +4651,23 @@ function renderPanel(){
  const t=selectedTower();
  if(t)info(t);
  else{
-  let hint=slotSel!==-1?"Puesto elegido. <em>Elegí un médico.</em>":docSel!==-1?'Tocá un <em>+</em> para ubicar a '+docs[docSel].short+'.':S.towers.length===7?"Equipo completo. <em>Tocá un médico para mejorarlo.</em>":!S.towers.length?'Tocá un <em>+</em> y elegí un médico.':S.phase==='wave'?'Tocá un médico para <em>mejorarlo</em>.':'Sumá un médico o <em>mejorá</em> un puesto.';
+  let hint=slotSel!==-1?"Puesto elegido. <em>Elegí un médico.</em>":docSel!==-1?'Tocá un <em>+</em> para ubicar a '+docs[docSel].short+'.':S.towers.length>=maps[S.map].slots.length?"Mapa lleno. <em>Tocá un médico para mejorarlo.</em>":!S.towers.length?'Tocá un <em>+</em> y elegí un médico.':S.phase==='wave'?'Tocá un médico para <em>mejorarlo</em>.':'Sumá un médico o <em>mejorá</em> un puesto.';
   let extra=docSel!==-1?docs[docSel].job+' · '+docs[docSel].moves[0]:!S.towers.length?"Las curvas cubren dos tramos.":S.phase!=='wave'&&nextBoss()?'Jefe · '+bossName():S.phase!=='wave'&&futureEvent()!==-1?'Próxima · '+events[futureEvent()][0]:S.links.length?S.links.length+' combinaciones activas':S.resolved+' casos resueltos';
   if(slotSel===-1&&docSel===-1&&S.towers.length>0&&S.phase==='prep'&&nextBoss()){hint='<em>Jefe</em> · '+bossName(); extra='Reforzá las curvas y reservá el café.'}
   get('roster').innerHTML=`<div class="pick"><div class="hint">${hint}<span>${extra}</span></div>
    <div id="grid">${docs.map((d,i)=>{
-    const t=S.towers.find(a=>a.id===i);
-    return `<button style="--ac:${d.c}" class="pickbtn ${t?'inplace ':''}${i===docSel?'active ':''}${d.dual?'dbl':''}" data-act="doc" data-val="${i}" title="${d.job} · ${t?ability(t):d.moves[0]}" aria-label="${d.name} · ${d.job} · ${t?'nivel '+t.lv:d.price+' monedas'}">${avatar(i)}<span><small>${d.short}</small><span class="role">${["Infectología","Interna","Endocrino","Derma","Gastro","Paliativos","Cardiología"][i]}</span><strong>${t?'Niv. '+t.lv:money(d.price)}</strong></span></button>`
+    const count=S.towers.filter(a=>a.id===i).length;
+    return `<button style="--ac:${d.c}" class="pickbtn ${count?'inplace ':''}${i===docSel?'active ':''}${d.dual?'dbl':''}" data-act="doc" data-val="${i}" title="${d.job} · ${d.moves[0]}" aria-label="${d.name} · ${d.job} · ${d.price} monedas${count?' · '+count+' en el mapa':''}">${avatar(i)}<span><small>${d.short}</small><span class="role">${["Infectología","Interna","Endocrino","Derma","Gastro","Paliativos","Cardiología"][i]}</span><strong>${money(d.price)}${count?' <span class="copies">×'+count+'</span>':''}</strong></span></button>`
    }).join('')}<button class="pickbtn" data-act="combos"><span class="face" style="text-align:center;color:var(--mint)">${icon('users')}</span><span><small>Combos</small><strong class="mint">${S.links.length} / 7</strong></span></button></div></div>`
  }
  get('roster').scrollTop=0;
- get('powers').innerHTML=[["cafe","Café","Duplica la velocidad por 9 segundos"],["bed","Camas","Libera tres camillas"],["users","Junta","Resuelve los casos en pantalla con los siete puestos"]].map(([a,b,c],i)=>`<button data-act="power" data-val="${i}" title="${c}" ${S.used[i]?'disabled':''} class="${S.phase==='wave'&&(i!==2||S.towers.length===7)&&!S.used[i]?'ready':''}">${icon(a)} ${S.used[i]?'Usado':b}</button>`).join('');
+ get('powers').innerHTML=[["cafe","Café","Duplica la velocidad por 9 segundos"],["bed","Camas","Libera tres camillas"],["users","Junta","Resuelve los casos en pantalla con las siete especialidades"]].map(([a,b,c],i)=>`<button data-act="power" data-val="${i}" title="${c}" ${S.used[i]?'disabled':''} class="${S.phase==='wave'&&(i!==2||completeTeam())&&!S.used[i]?'ready':''}">${icon(a)} ${S.used[i]?'Usado':b}</button>`).join('');
  hud()
 }
 function info(t){
  const d=docs[t.id],price=costUp(t),next={...t,lv:t.lv+1};
  const upgrade=(a,label,sub)=>`<button class="up" data-act="upgrade" data-val="${a}"><span>${label}<small>${sub}</small></span><strong>${money(price)}</strong></button>`;
- const linked=S.links.filter(i=>combos[i].slice(0,2).includes(t.id)).map(i=>combos[i][2]);
+ const linked=(t.links||[]).map(i=>combos[i][2]);
  let options='';
  if(t.lv===3)options=d.branches.map((b,i)=>upgrade(i,(i?'B · ':'A · ')+b[0],b[1]+' · '+b[2])).join('');
  else if(t.lv>=6){
@@ -4661,7 +4676,7 @@ function info(t){
  }
  else options=upgrade(-1,"Mejorar a nivel "+(t.lv+1),ability(next));
  get("roster").innerHTML=`<div class="info ${t.lv===3?"split":""}" style="--tcolor:${d.c}">
- <div class="infohead">${avatar(t.id)}<div><strong>${d.short} · Niv. ${t.lv}</strong><small>${d.job}</small></div><button class="mini" data-act="deselect" aria-label="Volver al equipo">${icon('close')}</button></div>
+ <div class="infohead">${avatar(t.id)}<div><strong>${d.short} · Niv. ${t.lv}</strong><small>${d.job} · Puesto ${t.slot+1}</small></div><button class="mini" data-act="deselect" aria-label="Volver al equipo">${icon('close')}</button></div>
  <div class="tierbar" aria-label="Nivel ${t.lv} de ${TOP}">${Array.from({length:TOP},(_,i)=>`<span class="${i>=t.lv?'':i<5?'earned':'legend'}"></span>`).join("")}</div>
  <h3>${ability(t)}</h3>
  <p class="infocopy">${t.lv===3?'Elegí una ruta para el resto de la guardia.':t.lv>=6?d.effect+' <b class="goldtext">'+(t.lv===TOP?'Nivel máximo · ':'')+'Recarga de '+recharge(t.lv)+' s.</b>':t.lv>3?d.branches[t.path][2]:d.desc}</p>
@@ -4742,7 +4757,7 @@ function hud(){
  if(get("shots")&&t)set("shots",t.shots);
  if(get('ult')&&t)set('ult',t.reload>0?'Recarga · '+Math.ceil(t.reload)+' s':'Activar poder');
  document.querySelectorAll('.pickbtn[data-act="doc"]').forEach(el=>{
-  const id=Number(el.dataset.val);el.style.opacity=(!S.towers.some(t=>t.id===id)&&docs[id].price>S.cash)?.6:1
+  const id=Number(el.dataset.val);el.style.opacity=(docs[id].price>S.cash)?.6:1
  })
 }
 function pauseMenu(){
@@ -4823,9 +4838,9 @@ function doAction(a,v){
    break;
  case "power":
    if(!powerup(v)){
-    if(S.phase!=='wave')toast(['El café acelera al equipo durante 9 segundos.','Liberá tres camillas durante una oleada.','Reuní los siete puestos y activá la junta durante una oleada.'][v]);
+    if(S.phase!=='wave')toast(['El café acelera al equipo durante 9 segundos.','Liberá tres camillas durante una oleada.','Reuní las siete especialidades y activá la junta durante una oleada.'][v]);
     else if(v===1)toast('Todas las camillas están disponibles.');
-    else if(v===2)toast(S.towers.length!==7?'La junta necesita los siete puestos.':'Esperá a que ingresen los pacientes.');
+    else if(v===2)toast(!completeTeam()?'La junta necesita las siete especialidades.':'Esperá a que ingresen los pacientes.');
    }else refresh();
  }
 }
@@ -4967,7 +4982,7 @@ eventsOut=(k,v,q,i,lv)=>{
    else for(const t of S.towers)t.react=2;
    setTimeout(()=>{if(S===session&&visibleGame)finish(v)},v?1000:480);break;
  }
- case "special":S.cameraKick=.62;effects("ult",400,272,color(v),docs[v].ult,0,0,v,2.75);noise('power');break;
+ case "special":S.cameraKick=.62;effects("ult",q?.x??400,q?.y??272,color(v),docs[v].ult,0,0,v,2.75);noise('power');break;
  case "power":noise("power");if(v===2){effects("ult",400,272,"#68ffdf","Junta médica extraordinaria",0,0,7,1.4);effects('icu',415,300,'#78ffff','Soporte vital',0,0,0,1.7);S.cameraKick=.55;}
    else banner(v===1?"Se liberaron camillas":"Café de guardia · 9 s");break;
  }

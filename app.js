@@ -143,7 +143,7 @@ function campaign(){
  show("campaign","Campaña",`<p>${profile.stars.reduce((a,b)=>a+b,0)} de 75 estrellas · 25 guardias · 350 oleadas</p>${teamProgress()}${rows}${btn('infinite','Modo infinito · Récord de '+profile.best+' oleadas','gold')}`)
 }
 function team(){
- show('team','Equipo del Grupo D',`<p>Ocho médicos y siete puestos. Elegí a quién querés conocer.</p><div class="teamlist">${docs.map((d,i)=>`<button data-act="bio" data-val="${i}">${avatar(i)}<span>${d.name}<small style="color:${d.c}">${d.job}</small></span></button>`).join('')}<button data-act="combos">${icon("users")} Combinaciones</button></div><div class="credits">Personajes y diálogos de ficción. Los poderes son parte del juego y no constituyen indicaciones médicas.</div>`)
+ show('team','Equipo del Grupo D',`<p>Ocho médicos en siete especialidades. Elegí a quién querés conocer.</p><div class="teamlist">${docs.map((d,i)=>`<button data-act="bio" data-val="${i}">${avatar(i)}<span>${d.name}<small style="color:${d.c}">${d.job}</small></span></button>`).join('')}<button data-act="combos">${icon("users")} Combinaciones</button></div><div class="credits">Personajes y diálogos de ficción. Los poderes son parte del juego y no constituyen indicaciones médicas.</div>`)
 }
 function bio(id){
  const d=docs[id];currentBio=id;
@@ -156,8 +156,8 @@ function bio(id){
  <div class="pair follow">${btn("team","Equipo")}${btn("bio","Siguiente","",(id+1)%7)}</div>`)
 }
 function synergy(){
- show("combos","Combinaciones",`<p>Colocá estos puestos cerca, a una distancia de hasta 222 unidades, para activar sus ventajas.</p>${combos.map(([a,b,title,desc],i)=>`<div class="branch"><b>${docs[a].short} + ${docs[b].short}${visibleGame&&hasLink(i)?" · Activa":""}</b><span>${title}</span><small>${desc}</small></div>`).join('')}
- <div class="branch"><b>Junta médica</b><small>Reuní los siete puestos para resolver todos los casos en pantalla una vez por guardia.</small></div>${btn(visibleGame?"close":"team",visibleGame?"Volver al mapa":"Equipo")}`)
+ show("combos","Combinaciones",`<p>Colocá estos puestos cerca, a una distancia de hasta 222 unidades, para activar sus ventajas. Repetir una especialidad no crea alianzas ni multiplica el bono de un puesto.</p>${combos.map(([a,b,title,desc],i)=>`<div class="branch"><b>${docs[a].short} + ${docs[b].short}${visibleGame&&hasLink(i)?" · Activa":""}</b><span>${title}</span><small>${desc}</small></div>`).join('')}
+ <div class="branch"><b>Junta médica</b><small>Reuní las siete especialidades para resolver todos los casos en pantalla una vez por guardia.</small></div>${btn(visibleGame?"close":"team",visibleGame?"Volver al mapa":"Equipo")}`)
 }
 function achievements(){
  let done=prizes.filter(p=>profile.stats[p[2]]>=p[3]).length;
@@ -184,7 +184,7 @@ function previewclip(id){
 }
 function guide(){
  const instructions=[
-  ['users','Armá el equipo','Tocá un puesto con el signo + y elegí un médico. También podés elegir primero al médico. Conviene cubrir las curvas para atender dos tramos.'],
+  ['users','Armá el equipo','Tocá un puesto con el signo + y elegí un médico. Podés contratar al mismo médico en varios puestos. Cada puesto se mejora por separado. Conviene cubrir las curvas para atender dos tramos.'],
   ['waves','Iniciá la oleada','Los pacientes siguen las flechas. Cada barra muestra los pendientes. Cuando llega a cero, el caso se resuelve y recibís monedas. El color indica qué especialidad tiene ventaja.'],
   ['heart','Cuidá las camillas','Un caso sin resolver ocupa una camilla. Los complejos ocupan dos y los jefes cuatro. Si no quedan libres, perdés. Conservá las ocho para ganar tres estrellas.'],
   ['coin','Mejorá los puestos','Tocá a un médico. Tras el nivel 3, elegí una ruta. Desde el 6 podés activar su poder. Hasta el 10 ganás potencia y alcance y reducís la recarga. Si lo retirás recuperás un 80 %.'],
@@ -243,7 +243,7 @@ function chooseMission(level,inf=false){
  }else startGame(level,inf)
 }
 function startGame(level=0,inf=false,resume=false){
- if(resume&&savedGame)S=savedGame;
+ if(resume&&savedGame){S=savedGame;computeLinks(true)}
  else fresh(level,inf);
  autoLeft=null;autoDisplay=-1;resetChat();clearTimeout(evTimer);clearTimeout(toastTimer);
  slotSel=-1;docSel=-1;fx.length=0;
@@ -256,7 +256,7 @@ const selectedTower=()=>S.towers.find(t=>t.slot===slotSel);
 function updateBoard(){
  get("targets").innerHTML=maps[S.map].slots.map(([x,y],i)=>{
    const t=S.towers.find(a=>a.slot===i);
-   return `<button type="button" data-act="slot" data-val="${i}" style="left:${x/8}%;top:${y/5.44}%" aria-label="${t?docs[t.id].name+' nivel '+t.lv:'Puesto libre '+(i+1)}" ${!t&&S.towers.length===7?'hidden':''}></button>`
+   return `<button type="button" data-act="slot" data-val="${i}" style="left:${x/8}%;top:${y/5.44}%" aria-label="${t?docs[t.id].name+' · puesto '+(i+1)+' · nivel '+t.lv:'Puesto libre '+(i+1)}"></button>`
  }).join("");
  drawFrame(performance.now()/1000);
 }
@@ -271,10 +271,10 @@ function pickSlot(idx){
  refresh();
 }
 function pickDoc(idx){
- const d=docs[idx],t=S.towers.find(t=>t.id===idx);
- if(t){slotSel=t.slot;docSel=-1}
- else if(d.price>S.cash){toast('Te faltan '+(d.price-S.cash)+' monedas.');return}
- else if(slotSel>=0&&!selectedTower()){hire(idx,slotSel);docSel=slotSel=-1}
+ const d=docs[idx];
+ if(S.towers.length>=maps[S.map].slots.length){toast('No quedan puestos libres. Tocá un médico del mapa para mejorarlo.');return}
+ if(d.price>S.cash){toast('Te faltan '+(d.price-S.cash)+' monedas.');return}
+ if(slotSel>=0&&!selectedTower()){hire(idx,slotSel);docSel=slotSel=-1}
  else {slotSel=-1;docSel=docSel===idx?-1:idx}
  refresh();
 }
@@ -285,23 +285,23 @@ function renderPanel(){
  const t=selectedTower();
  if(t)info(t);
  else{
-  let hint=slotSel!==-1?"Puesto elegido. <em>Elegí un médico.</em>":docSel!==-1?'Tocá un <em>+</em> para ubicar a '+docs[docSel].short+'.':S.towers.length===7?"Equipo completo. <em>Tocá un médico para mejorarlo.</em>":!S.towers.length?'Tocá un <em>+</em> y elegí un médico.':S.phase==='wave'?'Tocá un médico para <em>mejorarlo</em>.':'Sumá un médico o <em>mejorá</em> un puesto.';
+  let hint=slotSel!==-1?"Puesto elegido. <em>Elegí un médico.</em>":docSel!==-1?'Tocá un <em>+</em> para ubicar a '+docs[docSel].short+'.':S.towers.length>=maps[S.map].slots.length?"Mapa lleno. <em>Tocá un médico para mejorarlo.</em>":!S.towers.length?'Tocá un <em>+</em> y elegí un médico.':S.phase==='wave'?'Tocá un médico para <em>mejorarlo</em>.':'Sumá un médico o <em>mejorá</em> un puesto.';
   let extra=docSel!==-1?docs[docSel].job+' · '+docs[docSel].moves[0]:!S.towers.length?"Las curvas cubren dos tramos.":S.phase!=='wave'&&nextBoss()?'Jefe · '+bossName():S.phase!=='wave'&&futureEvent()!==-1?'Próxima · '+events[futureEvent()][0]:S.links.length?S.links.length+' combinaciones activas':S.resolved+' casos resueltos';
   if(slotSel===-1&&docSel===-1&&S.towers.length>0&&S.phase==='prep'&&nextBoss()){hint='<em>Jefe</em> · '+bossName(); extra='Reforzá las curvas y reservá el café.'}
   get('roster').innerHTML=`<div class="pick"><div class="hint">${hint}<span>${extra}</span></div>
    <div id="grid">${docs.map((d,i)=>{
-    const t=S.towers.find(a=>a.id===i);
-    return `<button style="--ac:${d.c}" class="pickbtn ${t?'inplace ':''}${i===docSel?'active ':''}${d.dual?'dbl':''}" data-act="doc" data-val="${i}" title="${d.job} · ${t?ability(t):d.moves[0]}" aria-label="${d.name} · ${d.job} · ${t?'nivel '+t.lv:d.price+' monedas'}">${avatar(i)}<span><small>${d.short}</small><span class="role">${["Infectología","Interna","Endocrino","Derma","Gastro","Paliativos","Cardiología"][i]}</span><strong>${t?'Niv. '+t.lv:money(d.price)}</strong></span></button>`
+    const count=S.towers.filter(a=>a.id===i).length;
+    return `<button style="--ac:${d.c}" class="pickbtn ${count?'inplace ':''}${i===docSel?'active ':''}${d.dual?'dbl':''}" data-act="doc" data-val="${i}" title="${d.job} · ${d.moves[0]}" aria-label="${d.name} · ${d.job} · ${d.price} monedas${count?' · '+count+' en el mapa':''}">${avatar(i)}<span><small>${d.short}</small><span class="role">${["Infectología","Interna","Endocrino","Derma","Gastro","Paliativos","Cardiología"][i]}</span><strong>${money(d.price)}${count?' <span class="copies">×'+count+'</span>':''}</strong></span></button>`
    }).join('')}<button class="pickbtn" data-act="combos"><span class="face" style="text-align:center;color:var(--mint)">${icon('users')}</span><span><small>Combos</small><strong class="mint">${S.links.length} / 7</strong></span></button></div></div>`
  }
  get('roster').scrollTop=0;
- get('powers').innerHTML=[["cafe","Café","Duplica la velocidad por 9 segundos"],["bed","Camas","Libera tres camillas"],["users","Junta","Resuelve los casos en pantalla con los siete puestos"]].map(([a,b,c],i)=>`<button data-act="power" data-val="${i}" title="${c}" ${S.used[i]?'disabled':''} class="${S.phase==='wave'&&(i!==2||S.towers.length===7)&&!S.used[i]?'ready':''}">${icon(a)} ${S.used[i]?'Usado':b}</button>`).join('');
+ get('powers').innerHTML=[["cafe","Café","Duplica la velocidad por 9 segundos"],["bed","Camas","Libera tres camillas"],["users","Junta","Resuelve los casos en pantalla con las siete especialidades"]].map(([a,b,c],i)=>`<button data-act="power" data-val="${i}" title="${c}" ${S.used[i]?'disabled':''} class="${S.phase==='wave'&&(i!==2||completeTeam())&&!S.used[i]?'ready':''}">${icon(a)} ${S.used[i]?'Usado':b}</button>`).join('');
  hud()
 }
 function info(t){
  const d=docs[t.id],price=costUp(t),next={...t,lv:t.lv+1};
  const upgrade=(a,label,sub)=>`<button class="up" data-act="upgrade" data-val="${a}"><span>${label}<small>${sub}</small></span><strong>${money(price)}</strong></button>`;
- const linked=S.links.filter(i=>combos[i].slice(0,2).includes(t.id)).map(i=>combos[i][2]);
+ const linked=(t.links||[]).map(i=>combos[i][2]);
  let options='';
  if(t.lv===3)options=d.branches.map((b,i)=>upgrade(i,(i?'B · ':'A · ')+b[0],b[1]+' · '+b[2])).join('');
  else if(t.lv>=6){
@@ -310,7 +310,7 @@ function info(t){
  }
  else options=upgrade(-1,"Mejorar a nivel "+(t.lv+1),ability(next));
  get("roster").innerHTML=`<div class="info ${t.lv===3?"split":""}" style="--tcolor:${d.c}">
- <div class="infohead">${avatar(t.id)}<div><strong>${d.short} · Niv. ${t.lv}</strong><small>${d.job}</small></div><button class="mini" data-act="deselect" aria-label="Volver al equipo">${icon('close')}</button></div>
+ <div class="infohead">${avatar(t.id)}<div><strong>${d.short} · Niv. ${t.lv}</strong><small>${d.job} · Puesto ${t.slot+1}</small></div><button class="mini" data-act="deselect" aria-label="Volver al equipo">${icon('close')}</button></div>
  <div class="tierbar" aria-label="Nivel ${t.lv} de ${TOP}">${Array.from({length:TOP},(_,i)=>`<span class="${i>=t.lv?'':i<5?'earned':'legend'}"></span>`).join("")}</div>
  <h3>${ability(t)}</h3>
  <p class="infocopy">${t.lv===3?'Elegí una ruta para el resto de la guardia.':t.lv>=6?d.effect+' <b class="goldtext">'+(t.lv===TOP?'Nivel máximo · ':'')+'Recarga de '+recharge(t.lv)+' s.</b>':t.lv>3?d.branches[t.path][2]:d.desc}</p>
@@ -391,7 +391,7 @@ function hud(){
  if(get("shots")&&t)set("shots",t.shots);
  if(get('ult')&&t)set('ult',t.reload>0?'Recarga · '+Math.ceil(t.reload)+' s':'Activar poder');
  document.querySelectorAll('.pickbtn[data-act="doc"]').forEach(el=>{
-  const id=Number(el.dataset.val);el.style.opacity=(!S.towers.some(t=>t.id===id)&&docs[id].price>S.cash)?.6:1
+  const id=Number(el.dataset.val);el.style.opacity=(docs[id].price>S.cash)?.6:1
  })
 }
 function pauseMenu(){
@@ -472,9 +472,9 @@ function doAction(a,v){
    break;
  case "power":
    if(!powerup(v)){
-    if(S.phase!=='wave')toast(['El café acelera al equipo durante 9 segundos.','Liberá tres camillas durante una oleada.','Reuní los siete puestos y activá la junta durante una oleada.'][v]);
+    if(S.phase!=='wave')toast(['El café acelera al equipo durante 9 segundos.','Liberá tres camillas durante una oleada.','Reuní las siete especialidades y activá la junta durante una oleada.'][v]);
     else if(v===1)toast('Todas las camillas están disponibles.');
-    else if(v===2)toast(S.towers.length!==7?'La junta necesita los siete puestos.':'Esperá a que ingresen los pacientes.');
+    else if(v===2)toast(!completeTeam()?'La junta necesita las siete especialidades.':'Esperá a que ingresen los pacientes.');
    }else refresh();
  }
 }
@@ -616,7 +616,7 @@ eventsOut=(k,v,q,i,lv)=>{
    else for(const t of S.towers)t.react=2;
    setTimeout(()=>{if(S===session&&visibleGame)finish(v)},v?1000:480);break;
  }
- case "special":S.cameraKick=.62;effects("ult",400,272,color(v),docs[v].ult,0,0,v,2.75);noise('power');break;
+ case "special":S.cameraKick=.62;effects("ult",q?.x??400,q?.y??272,color(v),docs[v].ult,0,0,v,2.75);noise('power');break;
  case "power":noise("power");if(v===2){effects("ult",400,272,"#68ffdf","Junta médica extraordinaria",0,0,7,1.4);effects('icu',415,300,'#78ffff','Soporte vital',0,0,0,1.7);S.cameraKick=.55;}
    else banner(v===1?"Se liberaron camillas":"Café de guardia · 9 s");break;
  }
