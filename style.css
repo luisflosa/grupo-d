@@ -521,3 +521,9 @@ body:has(#game:not([hidden])){overflow:hidden}
 @media(max-height:640px){.route-choice small{font-size:.60rem}.route-choice .route-heading{font-size:.67rem}.route-choice .route-drug{display:none}}
 .patient-guide-card{margin:5px 0 8px;padding:7px 9px;border-left:3px solid var(--patient);border-radius:6px;background:#183252;font-size:.83rem}
 .patient-guide-card strong{color:var(--patient)}
+/* Wider portrait crops keep the new ink and facial details legible on a phone. */
+#game .pickbtn img.face,.teamlist img.face,.bio img.face{image-rendering:auto}
+@media(orientation:portrait) and (min-height:645px){
+ #game .pickbtn img.face{width:57%;min-width:32px;max-width:49px}
+ #game .pickbtn.dbl img.face{max-width:62px;width:66%}
+}

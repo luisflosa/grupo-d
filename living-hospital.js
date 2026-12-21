@@ -176,6 +176,9 @@ function livingHospital(g,now,S,reduced=false) {
 function spClear(w,door){return Math.max(15,w-door*6.5);}
 
 const lhHandColors=hdSkin.map(([,mid])=>mid);
+// Silhouettes stay within their original touch targets.
+const lhDocBuild=[1.08,.99,.91,.96,.93,1.04,.99,.92];
+const lhDocHeight=[.98,1.02,1.035,1.02,.99,1.02,.98,1.06];
 const lhDocAccent=['#52da9e','#6fcaff','#c69bff','#ff99bf','#ffad5a','#4df0ef','#ff716f','#cb94ff'];
 function lhReact(t,opts) {
  const value=t.react, code=lhId(typeof value==='object'&&value?value.kind||value.type:value);
@@ -258,7 +261,7 @@ function lhOneDoctor(g,d,id,spriteIndex,rank,t,now,reduced,opts,scale,member) {
  lhOval(g,1.3,1.8,17.8*size,3.1*size,'#0c1029bd');
  lhOval(g,-8*size,1,5.6*size,1.8*size,'#050c1ec6');
  lhOval(g,7*size,1,5.4*size,1.6*size,'#050c1ec6');
- g.scale(dir*size,size);
+ g.scale(dir*size*lhDocBuild[spriteIndex%8],size*lhDocHeight[spriteIndex%8]);
  if(stride>.08&&!reduced){
    g.save();g.globalAlpha=stride*.4;
    for(let j=0;j<3;j++)lhOval(g,-12-j*5,1.7+j%2,4-j*.7,1.35,'#b0dedf');

@@ -30,16 +30,16 @@ function hdFade(g,x,y,u,v,a,b){
  const p=g.createLinearGradient(x,y,u,v);p.addColorStop(0,a);p.addColorStop(1,b);return p;
 }
 function hdSprite(n,patient=false,pose=0,rank=1){
- const cv=document.createElement('canvas');cv.width=156;cv.height=192;
- const g=cv.getContext('2d');g.scale(3,3);
+ const cv=document.createElement('canvas');cv.width=208;cv.height=256;
+ const g=cv.getContext('2d');g.scale(4,4);
  const i=((n%8)+8)%8,[lit,mid,dark]=hdSkin[i];
  let [hairLit,hairDark]=hdHair[i];
  if(patient&&n%4===0){hairLit='#ddd1d6';hairDark='#765e73'}
  const uniform=patient?hdPatient[n%hdPatient.length]:hdUniform[i];
  const long=[1,3,4,7].includes(i), coat=!patient&&(![0,4,6].includes(i)||rank>=3), active=!patient&&pose===3;
  const cross=patient&&pose===1?-1:patient&&pose===2?1:0;
- const head=hdFade(g,14,15,36,34,lit,mid),hair=hdFade(g,17,8,33,28,hairLit,hairDark);
- const material=hdFade(g,13,37,36,57,uniform,'#253952');
+ const head=hdSculpt(g,20,16,22,[[0,lit],[.44,hdMix(lit,mid,.30)],[.73,mid],[1,dark]]),hair=hdFade(g,12,6,40,27,hairLit,hairDark);
+ const material=hdSculpt(g,18,35,27,[[0,hdMix(uniform,'#ffffff',.36)],[.37,uniform],[.70,hdMix(uniform,'#172840',.42)],[1,'#172840']]);
  const sleeve=coat?hdFade(g,8,40,21,51,'#f5ffff','#94b0cf'):material;
  const under='#172840';
  // Long hair and the gold edge read clearly behind the face.
@@ -63,7 +63,7 @@ function hdSprite(n,patient=false,pose=0,rank=1){
   hdEl(g,x+side*(raised?8.2:3.5),hand+1,2.65,2.9,mid,dark,.5);
  }
  if(coat){
-  const white=hdFade(g,15,34,38,55,'#ffffff','#abc4dc');
+  const white=hdSculpt(g,19,34,27,[[0,'#fffff5'],[.36,'#d9e7e7'],[.68,'#9dbbc8'],[1,'#597e9a']]);
   hdMorph(g,[[hdM,17,35],[hdL,22,33],[hdQ,24,39,25,55],[hdQ,21,56,14,55],[hdL,13,47],[hdZ]],white,'#7391ac',.7);
   hdMorph(g,[[hdM,31,33],[hdQ,38,34,39,42],[hdL,39,55],[hdQ,32,56,27,55],[hdQ,27,39,31,33],[hdZ]],white,'#7391ac',.7);
   hdMorph(g,[[hdM,17,37],[hdL,20,40],[hdL,17,43],[hdL,23,48],[hdM,35,38],[hdL,31,41],[hdL,34,43],[hdL,28,49]],'','#6f8fa9',.7);
@@ -93,9 +93,17 @@ function hdSprite(n,patient=false,pose=0,rank=1){
   }
  }
  hdMorph(g,[[hdM,21,29],[hdQ,26,26,31,29],[hdL,31,35],[hdQ,25,40,22,35],[hdZ]],hdFade(g,21,28,26,37,dark,lit),'',.8);
+ if(!patient)hdUniformDetail(g,i,uniform,coat,rank);
+ // Character-specific facial landmarks are painted over the articulated atlas.
+ const f=hdFaceTraits[i];
+ if(!patient){
+  g.save();g.translate(26,22);g.scale(f.width,1);g.translate(-26,-22);
+ }
  // Face, ears, shaded cheek and temple.
  hdEl(g,13.2,23,2.7,4.25,mid,dark,.7);hdEl(g,38.8,23,2.6,4.1,mid,dark,.7);
- hdMorph(g,[[hdM,15,18],[hdC,15,9,36,7,39,18],[hdC,39,29,34,34,27,35],[hdC,20,35,14,29,14,21],[hdZ]],head,dark,.8);
+ hdMorph(g,[[hdM,15,18],[hdC,15,9,36,7,39,18],
+  [hdC,39,27,35,f.jaw,27,35],[hdC,19,f.jaw,14,28,14,21],[hdZ]],head,'#38283c',.72);
+ if(!patient)hdFaceLight(g,i,lit,mid,dark);
  hdEl(g,19,26,2.65,1.25,'#e8887a6e');hdEl(g,34,26,2.4,1.2,'#e8887a61');
  hdMorph(g,[[hdM,25,21],[hdQ,25,24,24.2,25.8],[hdQ,26,27,27.5,25.6]],'',dark+'aa',.55);
  // Hairlines vary, with curls, tied hair or side sweep, and soft highlights instead of pixels.
@@ -114,16 +122,14 @@ function hdSprite(n,patient=false,pose=0,rank=1){
  if(i===7&&!patient)hdMorph(g,[[hdM,14,13],[hdQ,25,5,38,12]],'','#ff9aa6',1.7);
  if(hdBeard[i]&&!patient)
   hdMorph(g,[[hdM,16,25],[hdQ,19,31,23,29],[hdQ,26,28,29,29],[hdQ,34,30,37,25],[hdQ,36,35,27,35],[hdQ,19,35,16,25],[hdZ]],hair,'',.7);
- for(const [j,x] of [[-1,21],[1,32]]){
+ if(!patient)hdEyesDetail(g,i,hairDark,dark);
+ else for(const [j,x] of [[-1,21],[1,32]]){
   hdMorph(g,[[hdM,x-3.4,19],[hdQ,x-.5,17.5,x+2.5,19]],'',hairDark,.85);
   hdEl(g,x,22,2.7,1.55,'#fffaf0');
-  const iris=!patient&&hdIris[i];
-  if(iris){
-   hdEl(g,x+j*.15,22,1.72,1.51,iris[0],iris[1],.35);
-   hdEl(g,x+j*.15,22.1,.64,.98,'#23394d');
-  }else hdEl(g,x+j*.15,22,1.2,1.52,j===-1?'#42536c':'#395570');
+  hdEl(g,x+j*.15,22,1.2,1.52,'#42536c');
   hdEl(g,x+.35,21.6,.46,.43,'#fff');
  }
+ if(!patient)hdHairDetail(g,i,hairLit,hairDark);
  if([2,4].includes(i)){
   hdEl(g,21,22,4.1,3.1,'#d7f3ff24','#344863',.8);hdEl(g,32,22,4.1,3.1,'#d7f3ff24','#344863',.8);
   hdMorph(g,[[hdM,25,21],[hdQ,26.5,20.4,28,21],[hdM,15,21],[hdL,17,21],[hdM,36,21],[hdL,38,20]],'','#2a3b56',.8);
@@ -136,6 +142,84 @@ function hdSprite(n,patient=false,pose=0,rank=1){
   hdMorph(g,[[hdM,23,29],[hdQ,26.5,worried?26.7:31.1,30,28.6],[hdQ,27,32.5,23,29],[hdZ]],'#783b4a','',.6);
   if(!worried)hdMorph(g,[[hdM,24.5,29],[hdQ,27,29.7,29,29]],'','#fff0e9',.65);
  }
+ if(!patient)g.restore();
  return cv;
 }
 
+
+// Inking and volume highlights are baked into the atlas.
+const hdFaceTraits=[
+ {width:1.06,jaw:35.3,eye:.25,brow:.90,iris:'#667f60'},
+ {width:.94,jaw:32.8,eye:-.3,brow:.37,iris:'#613e31'},
+ {width:1.01,jaw:35.1,eye:.06,brow:.60,iris:'#41576a'},
+ {width:.98,jaw:32.4,eye:.02,brow:.52,iris:'#523244'},
+ {width:.96,jaw:33.6,eye:-.22,brow:.64,iris:'#54516b'},
+ {width:1.01,jaw:33.7,eye:.12,brow:.85,iris:'#433e43'},
+ {width:1.03,jaw:34.8,eye:.32,brow:.43,iris:'#566771'},
+ {width:.93,jaw:32.9,eye:-.24,brow:.58,iris:'#8ef1e5'}
+];
+function hdMix(a,b,t){
+ const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16),out=[];
+ for(const shift of [16,8,0]){const s=(x>>shift)&255,d=(y>>shift)&255;out.push(Math.round(s+(d-s)*t).toString(16).padStart(2,'0'))}
+ return '#'+out.join('');
+}
+function hdSculpt(g,x,y,r,stops){
+ const a=g.createRadialGradient(x,y,0,x,y,r);
+ for(const [n,c] of stops)a.addColorStop(n,c);
+ return a;
+}
+function hdFaceLight(g,i,lit,mid,dark){
+ // Small, sculpted planes of color are clearer than cheek circles at phone scale.
+ hdMorph(g,[[hdM,15.1,18.6],[hdQ,15.5,25,18.7,28.4],[hdQ,18,27.8,20.6,31.7],[hdQ,15.4,29.9,14.9,24.8],[hdZ]],'#63537a59');
+ hdMorph(g,[[hdM,31.9,18.8],[hdQ,36.2,21.5,36,25.7],[hdQ,34.6,31.8,28.8,33.6],[hdQ,35.1,33.4,37.4,26.6],[hdQ,39.3,21.1,37.7,17.8],[hdZ]],'#5e36515b');
+ hdMorph(g,[[hdM,16.5,20],[hdQ,18,16.9,23,17.1],[hdQ,23.4,18,20.9,18.7],[hdQ,18.2,18.9,17.8,21.2],[hdZ]],hdMix(lit,'#fff8db',.29)+'b5');
+ hdMorph(g,[[hdM,18,24.6],[hdQ,20.9,24.8,23,25.9],[hdQ,20.7,27.8,18.4,27.3],[hdZ]],hdMix(mid,'#ca6e6a',.38)+'82');
+ hdMorph(g,[[hdM,25.4,21.5],[hdQ,24.8,24.8,23.5,26.5],[hdQ,25.1,27.5,27.7,25.8],[hdL,26.2,25.7],[hdL,26.5,23],[hdZ]],hdMix(mid,dark,.29)+'ad');
+ hdEl(g,25.8,25.6,.95,.39,hdMix(lit,'#fff4d7',.44)+'ad');
+ if([3,4,7].includes(i)){hdEl(g,14.1,27.9,.70,1.1,'#edd281','#a07c61',.31);hdEl(g,37.6,27.9,.70,1.0,'#eedda6','#a07c61',.31)}
+ if(i===0||i===5)for(let j=0;j<3;j++)hdEl(g,18.9+j*1.26,26+(j%2)*.47,.25,.24,dark+'74');
+}
+function hdEyesDetail(g,i,hair,dark){
+ const f=hdFaceTraits[i],shape=.95+i%3*.085;
+ for(const [j,x] of [[-1,21],[1,32]]){
+  const y=22+f.eye+(j===1?.17:0), tilt=f.brow*j*.4;
+  hdMorph(g,[[hdM,x-3.5,y-3],[hdQ,x-.54,y-4.9-tilt,x+2.75,y-3.2+tilt]],'',hair,1.12);
+  hdMorph(g,[[hdM,x-2.85,y-.25],[hdQ,x-.8,y-1.71*shape,x+.84,y-1.63],[hdQ,x+2,y-1.5,x+2.76,y+.10],[hdQ,x+.8,y+1.59,x-.86,y+1.25],[hdQ,x-2.3,y+.88,x-2.85,y-.25],[hdZ]],'#fff3de','#352a3e',.43);
+  hdEl(g,x+j*.17,y-.17,i===7?1.64:1.43,1.34,f.iris,'#2d3547',.34);
+  hdEl(g,x+j*.16,y-.08,.68,.89,'#182338');
+  hdEl(g,x-.27,y-.75,.42,.35,'#fffdf4');
+  hdMorph(g,[[hdM,x-2.64,y-0.15],[hdQ,x-.40,y-2.41,x+2.51,y-.1]],'',hair,.68);
+  if([1,3,4,7].includes(i))hdMorph(g,[[hdM,x+2.53,y-.27],[hdL,x+3.32,y-.73]],'','#282437',.46);
+ }
+}
+function hdHairDetail(g,i,lit,dark){
+ const gleam=hdMix(lit,'#f3cbad',.38)+'a1', gl=hdMix(lit,'#ffecdf',.48)+'63';
+ if(i===6)return;
+ if([0,5].includes(i)){
+  for(const [x,y] of [[15.8,13],[19.8,9],[25.7,7.7],[31.4,9],[36,12]])
+   hdMorph(g,[[hdM,x-1.7,y+.6],[hdQ,x+.1,y-2.6,x+2.45,y-.38],[hdQ,x+1.34,y-.5,x+.78,y+.72]],'',gleam,.94);
+ }else{
+  for(const [a,q,b] of [[15,17.6,23],[17.2,20.2,25.1],[19.9,23,27.5],[24.8,27.6,32.5]])
+   hdMorph(g,[[hdM,a,13.8-(a-15)*.49],[hdQ,q,6.3+(a-15)*.11,b,8.9+(a-15)*.04]],'',gleam,.68);
+  if([1,3,4,7].includes(i))for(const [x,y] of [[10.5,23],[11.8,22],[38.9,22],[40.4,23]])
+   hdMorph(g,[[hdM,x,y],[hdQ,x-1,31,x-.75,37.8]],'',gl,.53);
+ }
+}
+function hdUniformDetail(g,i,c,coat,rank){
+ const a=hdMix(c,'#f2ffe4',.48);
+ // Seams, tailored collars, folds, fabric, lanyards and specialty pins.
+ const k=coat?'#64899e':'#183950';
+ for(const q of [-1,1]){
+  const x=26+q*8;
+  hdMorph(g,[[hdM,x,37],[hdQ,x+q*2.1,41,x+q*2.8,44],[hdQ,x+q*.2,46,x+q*.8,50]],'',k+'ab',.61);
+  hdMorph(g,[[hdM,x-q*.8,50.3],[hdQ,x-q*2,53,x-q*4.6,53.5]],'','#f7fff37b',.62);
+  hdMorph(g,[[hdM,x-q*4,51.1],[hdQ,x-q*2,51.7,x,51.14]],'',k+'7d',.56);
+  for(let j=0;j<4;j++)hdMorph(g,[[hdM,x-q*(3+j*.84),54],[hdL,x-q*(3+j*.84)+.35,54]],'',a,.38);
+ }
+ hdMorph(g,[[hdM,22.2,35],[hdL,26,40.4],[hdL,30,35.2]],'',a,1.18);
+ if(coat)for(let j=0;j<3;j++)hdEl(g,26.4,42.7+j*4,.6,.68,'#dfeeea','#547185',.38);
+ if(i===1||i===5){hdEl(g,26,48.4,1.25,1.02,a,'#36515e',.55);}
+ const pinX=i===4?33.4:17.8,pinY=40;
+ hdEl(g,pinX,pinY,1.55,1.5,rank>=7?'#ffdf8a':a,'#485a6b',.50);
+ hdEl(g,pinX-.32,pinY-.36,.43,.34,'#fff8df');
+}
