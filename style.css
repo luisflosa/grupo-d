@@ -420,3 +420,6 @@ img.face{image-rendering:auto}
 #ward-boss{display:flex;align-items:center;gap:6px;min-height:19px;flex-shrink:0;color:#ffe8a6;font-size:clamp(.69rem,2vw,.83rem);font-weight:750}
 #ward-boss-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ward-boss-bar{flex:1;min-width:47px;height:7px;accent-color:#ff987f}
+
+#consult {width:100%; min-height:38px; margin:7px 0 1px; font-size:.85rem; border:1px solid #c099ee; color:#f3e7ff; background:linear-gradient(145deg,#523972,#252a55); border-radius:10px; font-weight:850}
+#consult:disabled {opacity:.52; cursor:default}

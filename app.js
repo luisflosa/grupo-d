@@ -376,6 +376,9 @@ function hud(){
   go.title="Iniciar oleada"
  }
  get('wave-status').hidden=!wave;
+ const consult=get('consult');
+ set('consult',S.consultUsed?'Interconsulta utilizada':'Pedir interconsulta');
+ consult.disabled=!!S.consultUsed||!wave;
  const offer=wave&&S.marOffer>0;
  const active=!!(S.mariana?.remaining>0);
  get('mariana-notice').hidden=!offer;
@@ -441,6 +444,8 @@ function doAction(a,v){
  if(!S)return;
  const t=selectedTower();
  switch(a){
+ case 'consult':show('consult','Interconsulta de guardia',`<p>Una llamada gratis por guardia. Elegí a un especialista durante una oleada.</p>${[0,1].map(i=>consultReady(i)?btn('consult-call',i===0?'Llamar a Mariana · Reumatología':'Llamar a José Benavides · Neurología','gold',i):'<p class="dim">'+(i===0?'Mariana':'José Benavides')+' no está disponible en este momento.</p>').join('')}${btn('close','Volver')}`);break;
+ case 'consult-call':if(requestConsult(v)){closeDialog();save();hud()}break;
  case 'mariana':if(marianaActivate()){save();hud()}break;
  case 'prop':
   noise(v===0?'guardia-return':'tap');toast(v===0?'Cafetería · El café cuenta como supervivencia.':'Monitor del Grupo D · '+S.beds+' de 8 camillas libres.');
@@ -532,6 +537,11 @@ function music(){if(ac&&gdMusicBus)guardiaMusic(ac,gdMusicBus,S,visibleGame,paus
 eventsOut=(k,v,q,i,lv)=>{
  switch(k){
  case 'session':save();break;
+ case 'consult':save();hud();break;
+ case 'jefferson':
+   banner('San Jefferson · '+q,3150);
+   if(v==='scold'){noise('guardia-intern')}else noise('up');
+   save();break;
  case 'jose':
    if(v==='arrival')comicCue('coffee',-1,1.75);
    if(v==='boost')noise('up');
@@ -638,6 +648,7 @@ function loop(ts){
   S.cameraKick=Math.max(0,(S.cameraKick||0)-dt);
   for(const t of S.towers){t.celebrate=Math.max(0,(t.celebrate||0)-dt);t.talking=Math.max(0,(t.talking||0)-dt)}
   if(S.phase!=='wave'&&S.jose)joseStep(dt,false);
+  if(S.phase!=='wave'&&S.jefferson)jeffersonStep(dt,false);
   if(S.phase!=='wave'&&S.mariana?.exit>0)marianaStep(dt,Math.random,false);
   if(S.phase==="wave"){
    let time=dt*profile.speed;

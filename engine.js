@@ -215,7 +215,7 @@ function launch(){
  }
  S.count=n;S.interval=window/(n-1);
  eventsOut('launch');
- guardiaLaunch();marianaWave();joseWave();eventsOut('session');
+ guardiaLaunch();marianaWave();joseWave();jeffersonWave();eventsOut('session');
  return true;
 }
 function treat(e,points,source=-1,lv=1){
@@ -334,7 +334,7 @@ function done(won){
 function step(dt){
  if(!S||S.phase!=='wave')return;
  S.t+=dt;S.timer-=dt;S.waveClock=(S.waveClock||0)+dt;
- ghostStep(dt);guardiaStep(dt);marianaStep(dt);joseStep(dt);
+ ghostStep(dt);guardiaStep(dt);marianaStep(dt);joseStep(dt);jeffersonStep(dt);
  for(let k of ["boost","freeze","evTime"])S[k]=Math.max(0,S[k]-dt);
  if(S.timer<=0&&S.queue.length){
    const e=S.queue.shift();updateXY(e);S.enemies.push(e);

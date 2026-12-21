@@ -99,7 +99,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="grupo-d-release" content="arcade-12">
+<meta name="grupo-d-release" content="arcade-13">
 <meta name="theme-color" content="#081638"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Grupo D">
@@ -534,6 +534,9 @@ img.face{image-rendering:auto}
 #ward-boss-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ward-boss-bar{flex:1;min-width:47px;height:7px;accent-color:#ff987f}
 
+#consult {width:100%; min-height:38px; margin:7px 0 1px; font-size:.85rem; border:1px solid #c099ee; color:#f3e7ff; background:linear-gradient(145deg,#523972,#252a55); border-radius:10px; font-weight:850}
+#consult:disabled {opacity:.52; cursor:default}
+
 </style>
 </head>
 <body>
@@ -613,6 +616,7 @@ img.face{image-rendering:auto}
     <aside id="panel">
       <div id="roster"></div>
       <div id="powers"></div>
+      <button id="consult" data-act="consult" type="button" disabled>Pedir interconsulta</button>
       <div class="wavecontrols">
         <button id="autowaves" data-act="auto" aria-pressed="false">Oleadas automáticas: OFF</button>
         <span id="countdown" role="status" hidden></span>
@@ -1009,7 +1013,7 @@ function launch(){
  }
  S.count=n;S.interval=window/(n-1);
  eventsOut('launch');
- guardiaLaunch();marianaWave();joseWave();eventsOut('session');
+ guardiaLaunch();marianaWave();joseWave();jeffersonWave();eventsOut('session');
  return true;
 }
 function treat(e,points,source=-1,lv=1){
@@ -1128,7 +1132,7 @@ function done(won){
 function step(dt){
  if(!S||S.phase!=='wave')return;
  S.t+=dt;S.timer-=dt;S.waveClock=(S.waveClock||0)+dt;
- ghostStep(dt);guardiaStep(dt);marianaStep(dt);joseStep(dt);
+ ghostStep(dt);guardiaStep(dt);marianaStep(dt);joseStep(dt);jeffersonStep(dt);
  for(let k of ["boost","freeze","evTime"])S[k]=Math.max(0,S[k]-dt);
  if(S.timer<=0&&S.queue.length){
    const e=S.queue.shift();updateXY(e);S.enemies.push(e);
@@ -1848,6 +1852,7 @@ function drawFrame(now,dt=0){
  }
  guardiaDraw(g,now,calm);
  if(S.jose)drawJose(g,S.jose,now,calm);
+ if(S.jefferson)drawJefferson(g,S.jefferson,now,calm);
  if(S.mariana)drawMariana(g,S.mariana,now,calm);
  drawFX(dt,now);
  if(S.haunt&&S.haunt.mode!==2){cinemaNun(g,now,S.haunt,calm);artNun(g,now)}
@@ -4251,6 +4256,100 @@ function wardBossArt(g,p,w,h,now,reduced){return wardBossDrawing(g,p,w,h,now,red
 
 </script><script>
 "use strict";
+// One senior consult per shift, shared between guests; no coins deducted.
+function consultReady(who){
+ if(!S||S.phase!=='wave'||S.consultUsed)return false;
+ if(who===0)return !S.mariana&&!(S.marOffer>0);
+ if(who===1)return !S.jose&&!(S.joseBuff>0)&&S.towers.length>0;
+ return false;
+}
+function requestConsult(who){
+ if(!consultReady(who))return false;
+ S.consultUsed=true;
+ if(who===0){
+  S.marOffer=marianaRules.offerTime;
+  marianaActivate();
+ }else joseStart();
+ eventsOut('consult');
+ return true;
+}
+// Independent rarity roll, so this event cannot change the normal wave seed.
+function jeffersonWave(random=Math.random){
+ S.jeffPlan=null;
+ const n=profile.jeffWaves=(profile.jeffWaves||0)+1;
+ if(S.jefferson||S.w<2||n-(profile.jeffLast??-10)<10||!S.towers.some(t=>t.id===1)||random()>=.03)return false;
+ S.jeffPlan={time:9+random()*12};
+ return true;
+}
+function jeffersonStep(dt,active=true){
+ const v=S.towers.find(t=>t.id===1),pending=S.jeffPlan;
+ if(active&&pending&&v&&!S.jefferson){
+  pending.time-=dt;
+  const cases=S.enemies.filter(p=>p.hp>0&&p.type!==3);
+  if(pending.time<=0&&cases.length>=2&&!S.jose&&!S.mariana&&!S.haunt){
+   S.jeffPlan=null;profile.jeffLast=profile.jeffWaves;
+   const x=Math.max(47,Math.min(750,v.x+(v.x<400?47:-47))),y=Math.max(93,Math.min(495,v.y+12));
+   const j=S.jefferson={x:448,y:67,line:'',phase:'arrival',face:1};
+   joseWalk(j,x,y,'arrival');
+  }
+ }
+ const j=S.jefferson;if(!j)return;
+ if(!active&&j.phase!=='depart')joseWalk(j,448,66,'depart');
+ j.age+=dt;
+ const p=Math.min(1,j.age/j.motion),q=p*p*(3-2*p);
+ j.x=j.ax+(j.bx-j.ax)*q;j.y=j.ay+(j.by-j.ay)*q;
+ if(j.age<j.motion+j.hold)return;
+ if(j.phase==='arrival'){
+  j.line=v?'¡Diay, huevón! ¡Póngale, Vílchez!':'¡Diay! ¿Dónde se metió Vílchez?';
+  j.face=v&&v.x<j.x?-1:1;j.phase='scold';j.age=0;j.motion=1.30;j.hold=0;
+  if(v){v.talking=1.5;v.react=2}
+  eventsOut('jefferson','scold',j.line,v);
+ }else if(j.phase==='scold'){
+  const targets=S.enemies.filter(p=>p.hp>0&&p.type!==3).sort((a,b)=>a.left-b.left).slice(0,3);
+  for(const e of targets){
+   eventsOut('shot',j,e,1,8);
+   // Cartoon discharge, using the same growth, scoring and coin rewards as normal care.
+   e.shield=false;e.revive=false;treat(e,e.hp+1,1,8);
+  }
+  j.line=targets.length?'¡Listo! Esos casos ya se van de alta.':'¡Listo, equipo!';
+  joseWalk(j,448,66,'depart',.5);
+  eventsOut('jefferson','clear',j.line);
+ }else S.jefferson=null;
+}
+function drawJefferson(g,j,now,calm){
+ const moving=j.phase!=='scold'&&j.age<j.motion;
+ const swing=calm||!moving?0:Math.sin(now*13)*5,dir=j.face<0?-1:1;
+ g.save();g.translate(j.x,j.y);joseOval(g,0,12,23,5,'#15182db0');
+ g.translate(0,-Math.abs(swing)*.35);g.scale(dir,1);
+ for(const side of [-1,1]){
+  const foot=side*(7+swing);
+  josePath(g,[[joseM,side*7,-4],[joseL,foot,11]],'','#24304c',6);
+  joseOval(g,foot+1,12,5.5,2.6,'#ecf0f4',joseInk);
+ }
+ joseBox(g,-20,-29,40,32,9,'#dae9f4',joseInk);
+ josePath(g,[[joseM,-9,-28],[joseL,0,-15],[joseL,9,-28],[joseZ]],'#683c8e',joseInk);
+ joseBox(g,-15,-17,10,7,2,'#724a97','#4e3e70');
+ joseText(g,'MI',-10,-12,5.5,'#fff');
+ joseOval(g,0,-39,14,16,joseGrad(g,-13,-52,13,-28,'#b77755','#754331'),joseInk);
+ josePath(g,[[joseM,-14,-42],[joseQ,-18,-58,0,-58],[joseQ,17,-59,15,-43],[joseL,10,-48],[joseQ,0,-45,-10,-48],[joseZ]],'#282137',joseInk);
+ josePath(g,[[joseM,-10,-45],[joseL,-3,-42],[joseM,10,-45],[joseL,3,-42]],'','#352632',2.2);
+ joseOval(g,-5,-39,2.3,1.8,'#fcf2da');joseOval(g,5,-39,2.3,1.8,'#fcf2da');
+ joseOval(g,-4,-39,1,1.1,joseInk);joseOval(g,6,-39,1,1.1,joseInk);
+ joseOval(g,1,-32,4,j.phase==='scold'?3:1.2,'#4b2533');
+ const pointing=j.phase==='scold',arm=pointing?34:21;
+ josePath(g,[[joseM,16,-23],[joseQ,25,-20,arm,pointing?-30:-10]],'','#ecf6ff',6);
+ joseOval(g,arm,pointing?-30:-10,4,3,'#a26649',joseInk);
+ if(pointing)josePath(g,[[joseM,arm,-31],[joseL,arm+8,-32]],'','#b37756',2.8);
+ else joseBox(g,17,-12,13,15,2,'#a57250',joseInk);
+ g.restore();
+ const l=Math.max(75,Math.min(725,j.x));
+ g.save();joseBox(g,l-65,j.y+17,130,16,6,'#241b3af4','#bd9cec');
+ joseText(g,'SAN JEFFERSON · INTERNA',l,j.y+28,9,'#f8e9ff');g.restore();
+ joseBubble(g,j.x,j.y,j.line,'tape');
+}
+
+</script><script>
+"use strict";
 const icons={
  cross:'<path fill="#911e3d" d="M5 1h10v4h4v11h-4v4H5v-4H1V5h4Z"/><path fill="#ff4255" d="M6 1h8v5h5v8h-5v5H6v-5H1V6h5Z"/><path fill="#fff8e8" d="M8 3h4v5h5v4h-5v5H8v-5H3V8h5Z"/>',
  play:'<path d="M3 1h3v2h3v2h3v2h3v2h3v3h-3v2h-3v2H9v2H6v2H3Z"/>',
@@ -4628,6 +4727,9 @@ function hud(){
   go.title="Iniciar oleada"
  }
  get('wave-status').hidden=!wave;
+ const consult=get('consult');
+ set('consult',S.consultUsed?'Interconsulta utilizada':'Pedir interconsulta');
+ consult.disabled=!!S.consultUsed||!wave;
  const offer=wave&&S.marOffer>0;
  const active=!!(S.mariana?.remaining>0);
  get('mariana-notice').hidden=!offer;
@@ -4693,6 +4795,8 @@ function doAction(a,v){
  if(!S)return;
  const t=selectedTower();
  switch(a){
+ case 'consult':show('consult','Interconsulta de guardia',`<p>Una llamada gratis por guardia. Elegí a un especialista durante una oleada.</p>${[0,1].map(i=>consultReady(i)?btn('consult-call',i===0?'Llamar a Mariana · Reumatología':'Llamar a José Benavides · Neurología','gold',i):'<p class="dim">'+(i===0?'Mariana':'José Benavides')+' no está disponible en este momento.</p>').join('')}${btn('close','Volver')}`);break;
+ case 'consult-call':if(requestConsult(v)){closeDialog();save();hud()}break;
  case 'mariana':if(marianaActivate()){save();hud()}break;
  case 'prop':
   noise(v===0?'guardia-return':'tap');toast(v===0?'Cafetería · El café cuenta como supervivencia.':'Monitor del Grupo D · '+S.beds+' de 8 camillas libres.');
@@ -4784,6 +4888,11 @@ function music(){if(ac&&gdMusicBus)guardiaMusic(ac,gdMusicBus,S,visibleGame,paus
 eventsOut=(k,v,q,i,lv)=>{
  switch(k){
  case 'session':save();break;
+ case 'consult':save();hud();break;
+ case 'jefferson':
+   banner('San Jefferson · '+q,3150);
+   if(v==='scold'){noise('guardia-intern')}else noise('up');
+   save();break;
  case 'jose':
    if(v==='arrival')comicCue('coffee',-1,1.75);
    if(v==='boost')noise('up');
@@ -4890,6 +4999,7 @@ function loop(ts){
   S.cameraKick=Math.max(0,(S.cameraKick||0)-dt);
   for(const t of S.towers){t.celebrate=Math.max(0,(t.celebrate||0)-dt);t.talking=Math.max(0,(t.talking||0)-dt)}
   if(S.phase!=='wave'&&S.jose)joseStep(dt,false);
+  if(S.phase!=='wave'&&S.jefferson)jeffersonStep(dt,false);
   if(S.phase!=='wave'&&S.mariana?.exit>0)marianaStep(dt,Math.random,false);
   if(S.phase==="wave"){
    let time=dt*profile.speed;

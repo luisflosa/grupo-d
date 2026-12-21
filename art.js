@@ -529,6 +529,7 @@ function drawFrame(now,dt=0){
  }
  guardiaDraw(g,now,calm);
  if(S.jose)drawJose(g,S.jose,now,calm);
+ if(S.jefferson)drawJefferson(g,S.jefferson,now,calm);
  if(S.mariana)drawMariana(g,S.mariana,now,calm);
  drawFX(dt,now);
  if(S.haunt&&S.haunt.mode!==2){cinemaNun(g,now,S.haunt,calm);artNun(g,now)}
