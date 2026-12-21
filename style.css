@@ -358,3 +358,57 @@ img.face{image-rendering:auto}
 @media(prefers-reduced-motion:reduce){#mariana-notice{animation:none}}
 .ward-props{position:absolute;z-index:2;display:flex;gap:3px;bottom:1.1%;right:1.2%}
 .ward-props button{width:31px;height:31px;padding:0;border:1px solid #6ea0b9;border-radius:8px;color:#e3fbff;background:#14273edc;font-size:15px}
+
+/* A strong editorial/arcade split: pastel poster outside, colorful department sets inside. */
+#home{background:#101c32}
+#home #scene{background:none}
+#home #veil{background:radial-gradient(ellipse at 92% 65%,#344e691c,transparent 52%),linear-gradient(120deg,#13243e,#111c31 56%,#0d1624)}
+#home #mainmenu{left:25.6%;width:min(40vw,560px);top:50%;gap:25px;z-index:1}
+.title-kicker{display:flex;justify-content:center;align-items:center;gap:6px;color:#bafff1;font:800 .72rem/1.2 "Guard",sans-serif;letter-spacing:.22em;margin-bottom:11px}
+.title-kicker span{width:8px;height:8px;background:#7aeaac;border-radius:50%;box-shadow:0 0 14px #90efae99}
+.lockup .hd-title{font-size:clamp(70px,9vw,150px);letter-spacing:-.092em;color:#fff5dc;text-shadow:0 5px 0 #6f4843,0 20px 36px #030b1b9c}
+.hd-title em{color:#ffae9f;text-shadow:0 5px 0 #8d5968,0 20px 36px #030b1b8c}
+.tagline span{color:#c4ffef}
+.turncopy{color:#e1eaf0;text-align:center;line-height:1.23;font-size:clamp(.91rem,2vw,1.24rem);font-weight:650}
+#turnposter{position:absolute;right:4%;top:16%;width:46%;height:70%;max-height:720px;z-index:0;pointer-events:none;transform:rotate(-2deg);filter:drop-shadow(0 22px 33px #060e1eab)}
+.poster-inner{position:relative;isolation:isolate;width:100%;height:100%;overflow:hidden;border:3px solid #212741;border-radius:30px;background:linear-gradient(147deg,#c5f8ef,#6dd3c8 53%,#fcd89f 54%,#feeabe)}
+.poster-inner::before{content:"";position:absolute;inset:0;border:8px solid #fff3dc8d;border-radius:26px;z-index:4}
+.poster-halo{position:absolute;width:61%;aspect-ratio:1;right:7%;top:7%;border-radius:50%;background:radial-gradient(circle,#ffeec5 0 41%,#fff1cb66 42% 54%,#fff1cb20 55% 70%);animation:gdpulse 5.5s ease-in-out infinite alternate}
+.poster-tiles{position:absolute;inset:33% -18% -50%;background:repeating-linear-gradient(90deg,#f9ffef27 0 3px,transparent 3px 11%),repeating-linear-gradient(0deg,#9d655032 0 3px,transparent 3px 9%);transform:perspective(500px) rotateX(53deg)}
+.poster-strip{position:absolute;top:9%;left:7%;right:7%;color:#17324d;border-radius:7px;background:#edfff2;box-shadow:0 3px 0 #60aab6a0;z-index:2;padding:9px 10px;font-size:clamp(.54rem,1.1vw,.90rem);font-weight:900;letter-spacing:.08em}
+.poster-strip span{float:right;color:#732f47;font-size:.83em}
+.poster-machine{position:absolute;right:12%;top:23%;width:32%;padding:4%;border-radius:16px;transform:rotate(8deg);color:#92ffe4;background:#17334a;box-shadow:inset 0 0 0 5px #32566c,7px 10px 0 #318f9b45}
+.poster-machine svg{width:100%;height:auto}
+#poster-cast{position:absolute;inset:21% 2% 10%;z-index:2}
+.poster-figure{position:absolute;margin:0;width:30%;bottom:4%;transform:rotate(var(--tilt,-5deg));transform-origin:center bottom;animation:gdcast 2s ease-in-out infinite alternate;animation-delay:var(--beat,0s)}
+.poster-figure img{width:100%;display:block;filter:drop-shadow(0 6px 1px #4c545f55)}
+.poster-figure figcaption{position:absolute;left:50%;transform:translateX(-50%) rotate(calc(0deg - var(--tilt,-5deg)));min-width:60%;text-align:center;bottom:-2%;padding:4px 7px;border-radius:20px;border:1px solid #234156;background:var(--castcolor);color:#132d40;font-weight:800;font-size:clamp(.57rem,1.26vw,.96rem)}
+.poster-figure.f0{left:2%;bottom:27%;--tilt:-10deg;--beat:-.45s}.poster-figure.f1{left:13%;bottom:3%;--tilt:-8deg;--beat:-.2s}
+.poster-figure.f2{width:34%;left:36%;bottom:1%;z-index:4;--tilt:2deg;--beat:-1s}
+.poster-figure.f3{right:10%;bottom:6%;--tilt:7deg;--beat:-1.6s}.poster-figure.f4{right:0;bottom:26%;--tilt:15deg;--beat:-.74s}
+.poster-note{position:absolute;z-index:3;left:9%;top:28%;transform:rotate(-9deg);border-radius:17px 14px 13px 2px;padding:12px 11px 10px;background:#fff3dc;border:2px solid #34364e;color:#332c45;font-weight:950;font-size:clamp(.63rem,1.12vw,.99rem);line-height:1.04;box-shadow:3px 5px #457e8e5e}
+.poster-note span{color:#ba527c;margin-right:4px}
+.poster-stamp{position:absolute;z-index:3;right:7%;bottom:5%;color:#79516c;font-weight:800;font-size:clamp(.44rem,.88vw,.73rem);line-height:1.0;transform:rotate(9deg);border:1px solid #ac718e;padding:5px;border-radius:5px;text-align:center;opacity:.83}
+@keyframes gdcast{0%{transform:translateY(0) rotate(var(--tilt))}100%{transform:translateY(-9px) rotate(calc(var(--tilt) * .65))}}
+@keyframes gdpulse{from{opacity:.68;transform:scale(.96)}to{opacity:1;transform:scale(1.05)}}
+#home .bigplay{background:linear-gradient(140deg,#fee8ac,#ffc177 78%);color:#202c39;box-shadow:0 5px 0 #bf754f,0 12px 34px #081528;border-radius:16px}
+#home .actions .secondary{color:#112941;background:#c2ede7;border-color:#f9ffef;box-shadow:0 4px 0 #4b8791}
+#home .actions .secondary:nth-of-type(3){background:#ffd2b7;box-shadow:0 4px 0 #986b70}
+#home .actions .secondary:nth-of-type(4){background:#f8dea4;box-shadow:0 4px 0 #928267}
+#home .actions .secondary:nth-of-type(5){background:#e8d4ff;box-shadow:0 4px 0 #6a658c}
+#home .secondary i svg{filter:none}
+#game .hud{padding-inline:6px}#game #board{border-radius:19px;box-shadow:0 0 0 2px #a0d8db,0 0 0 6px #0c2437,0 17px 38px #02091e7a}
+#game #panel{background:linear-gradient(150deg,#21384d,#0d223e 76%);border-color:#487f88}
+@media(max-aspect-ratio:11/10){
+ #home #mainmenu{top:0;left:0;width:100%;height:100%;max-width:none}
+ #home .lockup{top:10.3%;width:89%}
+ .title-kicker{font-size:.56rem;margin-bottom:7px}
+ .lockup .hd-title{font-size:clamp(46px,min(14.6vw,9.7vh),110px)}
+ .turncopy{position:absolute;left:50%;top:calc(23.5% + 3px);width:95%;transform:translateX(-50%);font-size:.80rem}
+ #turnposter{top:29%;right:8%;width:84%;height:40%;max-height:none;transform:rotate(-2deg)}
+ #home .actions{bottom:max(7.4%,48px);row-gap:10px;gap:8px;width:min(89vw,510px)}
+ #home .secondary{height:clamp(45px,7.3vh,70px)}
+}
+@media(max-height:690px) and (max-aspect-ratio:11/10){#turnposter{top:30%;height:36%}.turncopy{top:25%}}
+@media(max-height:550px) and (min-aspect-ratio:11/10){#home #mainmenu{gap:12px}.lockup .hd-title{font-size:clamp(52px,15vh,108px)}.turncopy{font-size:.82rem}#home .secondary{font-size:.63rem}}
+@media(prefers-reduced-motion:reduce){.poster-figure,.poster-halo{animation:none}}

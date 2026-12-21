@@ -200,6 +200,7 @@ function drawFX(dt,now){
   if(o.age>=o.dur){fx.splice(i,1);continue}
   let {x,y,x2,y2,c,kind,id,text}=o,k=o.age/o.dur;
   g.save();g.globalAlpha=Math.min(1,2-k*2);
+  if(kind==='comic-hit'&&comicHit(g,o,k,calm)){g.restore();continue}
   if(kind.startsWith('mar-')){drawMarianaEffect(g,o,k,calm);g.restore();continue}
   if((kind==='shot'&&advancedShot(g,o,k,calm))||(kind==='impact'&&advancedImpact(g,o,k,calm))
     ||(kind==='icu'&&advancedSupport(g,o,k,calm))||(kind==='discharge'&&livingPatientDischarge(g,o,k,calm))){
@@ -525,5 +526,6 @@ function drawFrame(now,dt=0){
  if(S.mariana)drawMariana(g,S.mariana,now,calm);
  drawFX(dt,now);
  if(S.haunt&&S.haunt.mode!==2){cinemaNun(g,now,S.haunt,calm);artNun(g,now)}
+ comicGuardia(g,now,S,calm);
  g.restore();
 }

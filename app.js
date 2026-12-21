@@ -208,6 +208,26 @@ function install(){
 }
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e});
 window.addEventListener('appinstalled',()=>{installPrompt=null;$('.install').hidden=true;closeDialog();toast('Grupo D instalado')});
+function buildPoster(){
+ const cast=get('poster-cast');if(!cast)return;
+ // Use the crisp original full-height characters instead of stretching the tiny HUD portraits.
+ const figures=[[6,'Silvana'],[3,'Diana'],[5,'Diego'],[2,'Valeria'],[0,'Mario']];
+ const slab=document.createDocumentFragment();
+ figures.forEach(([id,name],j)=>{
+  const figure=document.createElement('figure');figure.className='poster-figure f'+j;
+  const pic=document.createElement('img');pic.alt='';pic.src=getSprite(docs[id].sprite,false,j===2?3:0,6).toDataURL();
+  const label=document.createElement('figcaption');label.textContent=name;
+  figure.style.setProperty('--castcolor',docs[id].c);figure.append(pic,label);slab.append(figure)
+ });
+ cast.append(slab);
+}
+function comicCue(kind,id=-1,duration=1.75){
+ if(!S)return;
+ // Small moments can coexist with gameplay; a boss or a legend takes precedence.
+ const important=['boss','mariana','ghost','intern'].includes(kind);
+ if(S.comic?.remaining>.30&&!important)return;
+ S.comic={kind,id,start:S.comicClock||0,remaining:duration,duration};
+}
 function mainLabel(){
  let lbl=get("playlabel"),a=savedGame?"CONTINUAR":"JUGAR";
  lbl.textContent=a;lbl.classList.toggle("resume",!!savedGame);
@@ -501,10 +521,14 @@ eventsOut=(k,v,q,i,lv)=>{
  switch(k){
  case 'session':save();break;
  case 'guardia':
+   if(v==='intern')comicCue('intern',-1,2.55);
+   if(v==='depart'&&i===5)comicCue('coffee',5,1.95);
+   if(v==='depart'&&i===2)comicCue('ubp',2,2.1);
    if(v==='intern')noise('guardia-intern');
    else if(v==='return')noise('guardia-return');
    banner(q,2950);break;
  case 'mariana':
+   if(v==='enter'||v==='supernatural')comicCue('mariana',-1,2.15);
    if(v==='expire'){hud();break}
    if(v!=='offer'){
     banner((v==='supernatural'?'Tormenta reumatológica sobrenatural · ':'')+q,v==='supernatural'?4700:2600);
@@ -519,6 +543,7 @@ eventsOut=(k,v,q,i,lv)=>{
  case "shot":effects("shot",v.x,v.y-21,color(i),String(lv),q.x,q.y-15,i,i===1?.40:.31);noise("shot",i,lv);break;
  case "impact":
    effects("impact",v.x,v.y-13,color(i),String(lv.lv),0,0,i,.36);
+   if(lv.critical&&v.i%4===0)effects('comic-hit',v.x+12,v.y-25,color(i),'',0,0,i,.59);
    effects(lv.critical?"critical":"number",v.x-8+(v.i%4)*5,v.y-35,lv.critical?"#ffdd86":"#e4fbff",String(q),0,0,i,.67);
    break;
  case "clear":
@@ -527,7 +552,7 @@ eventsOut=(k,v,q,i,lv)=>{
     effects('celebrate',v.x,v.y-45,'#ffe3b2',v.nunBoss?'La sombra se disipa':'¡Jefe resuelto!',0,0,0,1.8)
    }
    effects("number",v.x+14,v.y-20,"#81ffd7","+"+q);effects("discharge",v.x,v.y,"#6fffce","",Math.sign(v.dir)||1,0,v.type,.7);noise("clear");break;
- case "haunt":noise("haunt",v.secret?1:0);if(v.secret)banner("Evento secreto · Ronda de medianoche",4500);break;
+ case "haunt":if(v.secret)comicCue('ghost',-1,2);noise("haunt",v.secret?1:0);if(v.secret)banner("Evento secreto · Ronda de medianoche",4500);break;
  case "leak":effects("number",Math.max(30,Math.min(771,v.x)),v.y-30,"#ff929a","−"+(v.nunBoss?1:v.type===3?4:v.type===2?2:1));noise('bad');break;
  case 'build':case 'upgrade':case 'sell':
    effects("ring",v.x,v.y-15,color(v.id));noise(k==='sell'?'tap':'up');
@@ -538,6 +563,7 @@ eventsOut=(k,v,q,i,lv)=>{
  case 'line':{waitingLines.push(v);const t=S?.towers.find(t=>t.id===v.id);if(t)t.talking=2.5;break}
  case 'combo':banner('Combo · '+v,2300);break;
  case 'launch':
+   comicCue('launch',-1,1.7);
    get('event').hidden=true;noise('go');
    if(S.event===1)gameCanvas.classList.add("paper");
    if(S.event!==-1)banner(events[S.event].join(' · '),3900);
@@ -545,9 +571,10 @@ eventsOut=(k,v,q,i,lv)=>{
    else if(S.boss)banner('Última oleada · '+bossName());
    break;
  case "relapse":banner("Muestra hemolizada · ¡Hay que repetirla!");noise('bad');break;
- case "boss":noise('bad');banner(v.nunBoss?'La visita de medianoche':"★ "+bossName()+(S.level===24?' · Doctor, le tenemos un trasladito…':''));break;
+ case "boss":comicCue('boss',-1,2.1);noise('bad');banner(v.nunBoss?'La visita de medianoche':"★ "+bossName()+(S.level===24?' · Doctor, le tenemos un trasladito…':''));break;
  case "award":banner("Logro · "+v);noise('up');break;
  case "rest":
+   comicCue('clear',-1,1.7);
    noise("wave-win");for(const t of S.towers)t.celebrate=2.2;
    banner('Oleada '+S.w+' · +'+restPay(S.w)+' monedas'+(!S.infinite&&S.w%5===0?' (incluye bono de 150)':''));
    if(profile.stats.waves%10===0&&profile.stats.waves<=350)toast('¡El equipo subió a nivel '+teamLevel()+'!');
@@ -582,6 +609,8 @@ function animateSky(t){
 function loop(ts){
  const realDt=last?Math.min(.5,Math.max(0,(ts-last)/1000)):0,dt=Math.min(.10,realDt);last=ts;
  if(visibleGame&&S&&!paused){
+  S.comicClock=(S.comicClock||0)+dt;
+  if(S.comic)S.comic.remaining=Math.max(0,S.comic.remaining-dt);
   presentLine(dt);
   tickAuto(realDt);
   marianaOfferStep(realDt);
@@ -607,7 +636,7 @@ document.addEventListener('visibilitychange',()=>{
  }
 });
 window.addEventListener('resize',()=>{if(!visibleGame)resetSky()});
-mainLabel();resetSky();soundInfo();syncQuality();requestAnimationFrame(loop);
+buildPoster();mainLabel();resetSky();soundInfo();syncQuality();requestAnimationFrame(loop);
 if("serviceWorker" in navigator&&location.protocol==="https:"){
  navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{})
 }

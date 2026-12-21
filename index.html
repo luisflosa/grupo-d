@@ -16,11 +16,21 @@
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" as="image" href="guardia-hd.svg">
-<link rel="stylesheet" href="style.css?v=guardia8">
+<link rel="stylesheet" href="style.css?v=guardia9">
 </head>
 <body>
 <main id="home">
   <div id="scene"></div><div id="veil"></div><canvas id="sky"></canvas>
+  <section id="turnposter" aria-hidden="true">
+    <div class="poster-inner">
+      <div class="poster-halo"></div><div class="poster-tiles"></div>
+      <div class="poster-strip">SERVICIO DE EMERGENCIAS <span>● EN VIVO</span></div>
+      <div class="poster-machine"><svg viewBox="0 0 160 75" focusable="false"><path d="M4 42h24l9-11 11 20 15-39 15 53 14-24h16l11-13 10 14h27" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
+      <div id="poster-cast"></div>
+      <div class="poster-note"><span>✦</span> ¿QUIÉN DIJO<br>QUE ESTABA TRANQUILO?</div>
+      <div class="poster-stamp">HSJD<br><b>GRUPO D</b></div>
+    </div>
+  </section>
   <header class="homebar">
     <div class="hospital"><i data-i="cross"></i><span>Hospital San Juan de Dios</span></div>
     <nav>
@@ -32,9 +42,11 @@
   </header>
   <section id="mainmenu">
     <div class="lockup">
+      <div class="title-kicker"><span></span> ESTRATEGIA Y HUMOR TICO</div>
       <h1 class="hd-title">Grupo <em>D</em></h1>
       <div class="tagline"><b></b><span>LA ÚLTIMA GUARDIA</span><b></b></div>
     </div>
+    <p class="turncopy">Que no falten las camillas. Ni el café.</p>
     <div class="actions">
       <button class="bigplay gold" data-act="play"><i data-i="play"></i><strong id="playlabel">JUGAR</strong></button>
       <button class="secondary" data-act="campaign"><i data-i="map"></i><span>Campaña</span></button>
@@ -94,5 +106,5 @@
 <dialog id="modal" aria-labelledby="mTitle"><section class="panelbox"><div class="modtop"><h2 id="mTitle"></h2><button data-act="close" class="mini" aria-label="Cerrar" id="close"><i data-i="close"></i></button></div><div id="content"></div></section></dialog>
 <div id="notice" hidden role="status"></div>
 <noscript>Activá JavaScript para jugar.</noscript>
-<script src="data.js?v=guardia8"></script><script src="engine.js?v=guardia8"></script><script src="hd-sprites.js?v=guardia8"></script><script src="art.js?v=guardia8"></script><script src="hd-room.js?v=guardia8"></script><script src="cinema.js?v=guardia8"></script><script src="sequences.js?v=guardia8"></script><script src="guardia-events.js?v=guardia8"></script><script src="mariana.js?v=guardia8"></script><script src="mariana-art.js?v=guardia8"></script><script src="guardia-audio.js?v=guardia8"></script><script src="living-hospital.js?v=guardia8"></script><script src="patients-hd.js?v=guardia8"></script><script src="attack-vfx.js?v=guardia8"></script><script src="app.js?v=guardia8"></script>
+<script src="data.js?v=guardia9"></script><script src="engine.js?v=guardia9"></script><script src="hd-sprites.js?v=guardia9"></script><script src="art.js?v=guardia9"></script><script src="hd-room.js?v=guardia9"></script><script src="cinema.js?v=guardia9"></script><script src="sequences.js?v=guardia9"></script><script src="guardia-events.js?v=guardia9"></script><script src="mariana.js?v=guardia9"></script><script src="mariana-art.js?v=guardia9"></script><script src="guardia-audio.js?v=guardia9"></script><script src="living-hospital.js?v=guardia9"></script><script src="patients-hd.js?v=guardia9"></script><script src="attack-vfx.js?v=guardia9"></script><script src="comic-guardia.js?v=guardia9"></script><script src="app.js?v=guardia9"></script>
 </body></html>
