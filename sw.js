@@ -1,7 +1,7 @@
 'use strict';
-const VERSION='hsjd-gd-pages-7';
-const REL=['./','./index.html','./style.css','./app.js','./data.js','./engine.js','./art.js','./hd-sprites.js','./hd-room.js','./cinema.js','./sequences.js','./sans.ttf','./logo.svg','./guardia.webp','./guardia-hd.svg','./icon-192.png','./icon-180.png','./icon-512.png','./app.webmanifest','./Grupo-D.html'];
-const URLS=new Set(REL.map(x=>new URL(x,self.registration.scope).href));
+const VERSION='hsjd-gd-pages-8';
+const REL=['./','./index.html','./style.css','./app.js','./data.js','./engine.js','./art.js','./hd-sprites.js','./hd-room.js','./cinema.js','./sequences.js','./guardia-events.js','./mariana.js','./mariana-art.js','./guardia-audio.js','./living-hospital.js','./patients-hd.js','./attack-vfx.js','./sans.ttf','./logo.svg','./guardia.webp','./guardia-hd.svg','./icon-192.png','./icon-180.png','./icon-512.png','./app.webmanifest','./Grupo-D.html'];
+const URLS=new Set(REL.flatMap(x=>/\.(js|css)$/.test(x)&&x!=='./sw.js'?[x,x+'?v=guardia8']:[x]).map(x=>new URL(x,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(VERSION);
  await Promise.all([...URLS].map(async url=>{

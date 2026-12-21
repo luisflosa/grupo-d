@@ -3,7 +3,7 @@
 // All illustration is drawn only once per character, pose, and rank by the shared sprite cache.
 const hdSkin=[
  ['#fac492','#bd775a','#864938'],['#ffd0a5','#df8d62','#975439'],['#ffe4bc','#d99c76','#9c6251'],['#ffd9ab','#c48c60','#985636'],
- ['#ffdbb1','#dc9a73','#a46453'],['#de9a73','#a75d4a','#6b3c34'],['#eab48d','#bc7357','#804238'],['#ffddba','#e39d77','#9f5c51']
+ ['#ffdbb1','#dc9a73','#a46453'],['#ffccaa','#dfa484','#ab715c'],['#eab48d','#bc7357','#804238'],['#ffddba','#e39d77','#9f5c51']
 ];
 const hdHair=[
  ['#57403d','#211d29'],['#653e48','#261c2a'],['#51667b','#222936'],['#79514b','#3b2531'],

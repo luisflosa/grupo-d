@@ -16,7 +16,7 @@
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" as="image" href="guardia-hd.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=guardia8">
 </head>
 <body>
 <main id="home">
@@ -26,6 +26,7 @@
     <nav>
       <button data-act="install" class="mini install" aria-label="Instalar juego" title="Instalar juego"><i data-i="install"></i><span>Instalar</span></button>
       <button data-act="sound" class="mini sound" aria-label="Sonido"></button>
+      <button data-act="options" class="mini" aria-label="Ajustes de audio y gráficos">⚙</button>
       <button data-act="help" class="mini" title="Cómo jugar" aria-label="Cómo jugar"><i data-i="help"></i></button>
     </nav>
   </header>
@@ -66,7 +67,16 @@
         <canvas id="court" width="1600" height="1088" aria-label="Mapa de Emergencias"></canvas>
         <div id="targets" aria-label="Puestos de atención"></div>
         <div id="chat" hidden role="status"></div>
+        <div class="ward-props" aria-label="Estaciones del hospital">
+          <button data-act="prop" data-val="0" aria-label="Estación de café" title="Estación de café">☕</button>
+          <button data-act="prop" data-val="1" aria-label="Monitor de enfermería" title="Monitor de enfermería">♡</button>
+        </div>
         <div id="event" hidden></div>
+        <section id="mariana-notice" hidden aria-label="Mariana, invitada legendaria">
+          <strong role="status">¡Llegó Reumatología! Mariana está disponible por tiempo limitado</strong>
+          <div><span id="mariana-clock"></span><button data-act="mariana" class="gold">Activar a Mariana</button></div>
+        </section>
+        <div id="mariana-status" hidden></div>
       </div>
     </div>
     <aside id="panel">
@@ -76,6 +86,7 @@
         <button id="autowaves" data-act="auto" aria-pressed="false">Oleadas automáticas: OFF</button>
         <span id="countdown" role="status" hidden></span>
       </div>
+      <div id="wave-status" hidden><progress id="wave-progress" aria-label="Progreso de la oleada" max="100"></progress><small id="pending-patients"></small></div>
       <button class="gold" id="go" data-act="wave"></button>
     </aside>
   </div>
@@ -83,5 +94,5 @@
 <dialog id="modal" aria-labelledby="mTitle"><section class="panelbox"><div class="modtop"><h2 id="mTitle"></h2><button data-act="close" class="mini" aria-label="Cerrar" id="close"><i data-i="close"></i></button></div><div id="content"></div></section></dialog>
 <div id="notice" hidden role="status"></div>
 <noscript>Activá JavaScript para jugar.</noscript>
-<script src="data.js"></script><script src="engine.js"></script><script src="hd-sprites.js"></script><script src="art.js"></script><script src="hd-room.js"></script><script src="cinema.js"></script><script src="sequences.js"></script><script src="app.js"></script>
+<script src="data.js?v=guardia8"></script><script src="engine.js?v=guardia8"></script><script src="hd-sprites.js?v=guardia8"></script><script src="art.js?v=guardia8"></script><script src="hd-room.js?v=guardia8"></script><script src="cinema.js?v=guardia8"></script><script src="sequences.js?v=guardia8"></script><script src="guardia-events.js?v=guardia8"></script><script src="mariana.js?v=guardia8"></script><script src="mariana-art.js?v=guardia8"></script><script src="guardia-audio.js?v=guardia8"></script><script src="living-hospital.js?v=guardia8"></script><script src="patients-hd.js?v=guardia8"></script><script src="attack-vfx.js?v=guardia8"></script><script src="app.js?v=guardia8"></script>
 </body></html>

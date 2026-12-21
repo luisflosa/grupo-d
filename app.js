@@ -44,6 +44,8 @@ try{
  if(f?.profile&&f.profile.stars?.length===25){Object.assign(profile,f.profile);savedGame=f.session||null}
 }catch{saveOK=false}
 profile.autoWaves=profile.autoWaves===true;
+for(const [k,v] of [['musicVolume',.64],['effectsVolume',.78]])if(!Number.isFinite(profile[k]))profile[k]=v;
+if(!['baja','media','alta','ultra'].includes(profile.quality))profile.quality='alta';
  if(![1,2,3].includes(profile.speed))profile.speed=1;
  restoreProgress(savedGame);
  // The countdown uses real seconds, not simulation speed.
@@ -297,6 +299,24 @@ function info(t){
  ${linked.length?'<div class="linktext">✦ '+linked.join(' · ')+'</div>':''}
  <small class="dim">Alcance ${Math.round(t.range)} · <span id="shots">${t.shots}</span> atenciones</small></div>`
 }
+function options(){
+ const ranges=[['musicVolume','Volumen de música'],['effectsVolume','Volumen de efectos']].map(([key,label])=>
+   `<label>${label}<input aria-label="${label}" type="range" data-adjust="${key}" min="0" max="100" value="${Math.round(profile[key]*100)}"></label>`).join('');
+ const choices=['baja','media','alta','ultra'].map((q,j)=>`<button data-act="quality" data-val="${j}" aria-pressed="${profile.quality===q}">${q}</button>`).join('');
+ show('options','Ajustes de la guardia',`<div class="gd-options">${ranges}<p>Calidad gráfica</p><div class="gd-quality" role="group" aria-label="Calidad gráfica">${choices}</div><small>Bajá la calidad si tu teléfono necesita más fluidez.</small></div>${btn('close','Volver','gold follow')}`);
+}
+function syncQuality(){
+ const scale={baja:1,media:1.35,alta:2,ultra:2.5}[profile.quality]||2;
+ const width=Math.round(800*scale),height=Math.round(544*scale);
+ if(gameCanvas.width!==width||gameCanvas.height!==height){gameCanvas.width=width;gameCanvas.height=height}
+ ctx.setTransform(width/800,0,0,height/544,0,0);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=scale<2?'low':'medium';
+}
+document.addEventListener('input',e=>{
+ const key=e.target.dataset.adjust;
+ if(!['musicVolume','effectsVolume'].includes(key))return;
+ profile[key]=Math.max(0,Math.min(1,Number(e.target.value)/100));soundInfo();save();
+});
 function hud(){
  if(!S||!visibleGame)return;
  const set=(id,value)=>{const el=get(id);if(el.textContent!==String(value))el.textContent=value};
@@ -313,13 +333,25 @@ function hud(){
  go.classList.toggle('running',wave);
  if(wave){
   const n=S.count-S.queue.length-S.enemies.length;
-  set("go","En atención · "+n+" de "+S.count);
-  go.title="Pausar guardia";go.style.setProperty("--n",Math.floor(n/S.count*100)+'%')
+  const pending=S.enemies.length+S.queue.length;
+  set('go',!pending?'Cerrando la oleada · Pausar':'En atención · '+pending+' pendientes');
+  const timeRatio=S.waveWindow?Math.min(.985,(S.waveClock||0)/S.waveWindow):0;
+  const fraction=Math.min(99,Math.floor(100*Math.max(n/S.count*.95,timeRatio*.90)));
+  go.title='Pausar guardia';go.style.setProperty('--n',fraction+'%');
+  get('wave-progress').value=fraction;
+  set('pending-patients',pending+' pendientes · '+n+' procesados');
  }else{
   const label=(S.w?'Iniciar oleada '+(S.w+1):'Iniciar oleada');
   if(go.textContent!==label)go.innerHTML=icon('play')+label;
   go.title="Iniciar oleada"
  }
+ get('wave-status').hidden=!wave;
+ const offer=wave&&S.marOffer>0;
+ const active=!!(S.mariana?.remaining>0);
+ get('mariana-notice').hidden=!offer;
+ get('mariana-status').hidden=!active;
+ if(offer)set('mariana-clock',Math.ceil(S.marOffer)+' s para activar');
+ if(active)set('mariana-status','✦ Mariana · '+Math.ceil(S.mariana.remaining)+' s de combate');
  const t=selectedTower();
  if(get("shots")&&t)set("shots",t.shots);
  if(get('ult')&&t)set('ult',t.reload>0?'Recarga · '+Math.ceil(t.reload)+' s':'Activar poder');
@@ -335,6 +367,7 @@ function pauseMenu(){
  ${btn("close","Seguir jugando","gold")}
  ${btn("chat","Chat del Grupo D · "+S.chat.history.length)}
  <div class="pair">${btn("sound",profile.sound?'Silenciar':'Activar sonido')}${btn("help","Cómo jugar")}</div>
+ ${btn("options","Ajustes de audio y gráficos")}
  <div class="pair">${btn("restart","Reiniciar")}${btn("menu",saveOK?"Guardar y salir":"Ir al inicio")}</div>
  <div class="credits">${saveOK?'Guardado automático activo en este navegador.':'Almacenamiento no disponible. El avance solo durará hasta que cerrés esta página.'} Las frases del chat son ficticias.</div>`)
 }
@@ -354,7 +387,7 @@ function closeAction(){
  else if(kindModal==='chat'&&visibleGame){if(S.phase==='won'||S.phase==='over')finish(S.phase==='won');else pauseMenu()}
  else if(kindModal==='clip')studio();
  else if(['bio','combos'].includes(kindModal)&&!visibleGame)team();
- else if(visibleGame&&['help','restart'].includes(kindModal))pauseMenu();
+ else if(visibleGame&&['help','restart','options'].includes(kindModal))pauseMenu();
  else closeDialog()
 }
 m.addEventListener('cancel',e=>{e.preventDefault();closeAction()});
@@ -367,11 +400,19 @@ function doAction(a,v){
  if(a==="infinite")return chooseMission(0,true);
  if(a==='prompt'&&installPrompt){installPrompt.prompt();installPrompt.userChoice.then(()=>{installPrompt=null;closeDialog()});return}
  if(a==='sound'){profile.sound=!profile.sound;save();soundInfo();unlockAudio();if(profile.sound)noise('tap');if(kindModal==='pause')pauseMenu();return}
- const ui={close:closeAction,campaign,team,bio,install,combos:synergy,help:guide,achievements,menu,studio,previewclip};
+ const ui={close:closeAction,campaign,team,bio,install,combos:synergy,help:guide,achievements,menu,studio,previewclip,options};
  if(ui[a])return ui[a](v);
+ if(a==='quality'){
+  const q=['baja','media','alta','ultra'][v];if(!q)return;
+  profile.quality=q;syncQuality();save();if(S&&visibleGame)drawFrame(0);options();return;
+ }
  if(!S)return;
  const t=selectedTower();
  switch(a){
+ case 'mariana':if(marianaActivate()){save();hud()}break;
+ case 'prop':
+  noise(v===0?'guardia-return':'tap');toast(v===0?'Cafetería · El café cuenta como supervivencia.':'Monitor del Grupo D · '+S.beds+' de 8 camillas libres.');
+  effects('ring',v===0?210:505,505,v===0?'#ffdab3':'#7afce4');break;
  case "pause":pauseMenu();break;
  case "chat":chatHistory();break;
  case "restart":show("restart","¿Reiniciar la guardia?",'<p>Se perderá el avance de esta partida. Tus estrellas y logros se conservan.</p>'+btn("new","Reiniciar","gold",S.infinite?-1:S.level)+btn('close','Cancelar'));break;
@@ -386,7 +427,7 @@ function doAction(a,v){
    break;
  case "sell":show("sell","Retirar puesto",`<p>Recuperás ${refund(t)} monedas por el puesto de ${docs[t.id].job}. Si volvés a contratarlo, empezará en nivel 1.</p>${btn("sold","Retirar y recuperar "+refund(t),"gold")}${btn('close','Cancelar')}`);break;
  case "sold":closeDialog();release(t);slotSel=-1;refresh();break;
- case "ult":if(!ultimate(t))toast(t.reload?'El poder se está recargando.':'Activá el poder cuando haya casos en el mapa.');else refresh();break;
+ case "ult":if(!ultimate(t))toast(guardiaAway(t)?'Ese médico está fuera del puesto.':t.reload?'El poder se está recargando.':'Activá el poder cuando haya casos en el mapa.');else refresh();break;
  case "wave":
    if(S.phase==='wave')pauseMenu();
    else if(!launch())toast('Elegí un médico y tocá un puesto + para empezar.');
@@ -410,11 +451,11 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){e.preventDefault();if(slotSel>=0||docSel>=0)doAction('deselect');else pauseMenu()}
  if(e.code==='Space'&&(e.target===document.body||!e.target.matches('button:focus-visible'))){e.preventDefault();unlockAudio();doAction("wave")}
 });
-let ac=null,master=null,lastNote=0,nextTune=0,beat=0;
+let ac=null,master=null,gdMusicBus=null,gdFxBus=null,lastNote=-Infinity;
 function unlockAudio(){
  if(!profile.sound)return;
  try{
-   if(!ac){const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();master=ac.createGain();master.gain.value=.4;master.connect(ac.destination)}
+   if(!ac){const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();master=ac.createGain();master.gain.value=.44;master.connect(ac.destination);gdMusicBus=ac.createGain();gdFxBus=ac.createGain();gdMusicBus.connect(master);gdFxBus.connect(master);soundInfo()}
    if(ac.state==='suspended')ac.resume().catch(()=>{})
  }catch{}
 }
@@ -422,19 +463,24 @@ function soundInfo(){
  document.querySelectorAll(".sound").forEach(el=>{
   el.innerHTML=icon(profile.sound?'sound':'mute');el.title=profile.sound?'Silenciar':'Activar sonido';el.setAttribute("aria-label",el.title);el.setAttribute("aria-pressed",String(profile.sound))
  });
- if(master)master.gain.value=profile.sound?.4:0
+ if(master){
+  master.gain.setTargetAtTime(profile.sound?.44:0,ac.currentTime,.04);
+  gdMusicBus.gain.setTargetAtTime(profile.musicVolume,ac.currentTime,.05);
+  gdFxBus.gain.setTargetAtTime(profile.effectsVolume,ac.currentTime,.05)
+ }
 }
 function beep(hz,secs=.13,wave='sine',volume=.09,delay=0,to=0){
  if(!ac||!profile.sound||ac.state!=='running')return;
  const a=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+delay;
  a.type=wave;a.frequency.setValueAtTime(hz,t);if(to)a.frequency.exponentialRampToValueAtTime(to,t+secs);
  v.gain.setValueAtTime(.001,t);v.gain.linearRampToValueAtTime(volume,t+.009);v.gain.exponentialRampToValueAtTime(.0001,t+secs);
- a.connect(v);v.connect(master);a.start(t);a.stop(t+secs+.03)
+ a.connect(v);v.connect(gdFxBus);a.start(t);a.stop(t+secs+.03)
 }
 function noise(k,i=0,lv=1){
  if(!profile.sound||!ac)return;
+ if(k==='shot'){if(ac.currentTime-lastNote<.088)return;lastNote=ac.currentTime}
+ if(guardiaSfx(ac,gdFxBus,k,i,lv))return;
  if(k==='shot'){
-  if(ac.currentTime-lastNote<.108)return;lastNote=ac.currentTime;
   const f=[494,740,587,659,392,330,784][i], ratio=[.6,1.6,1.2,.88,.49,.73,2.1][i];
   beep(f,.11+lv*.006,['triangle','sine','square','sine','triangle','sine','sawtooth'][i],.032,0,f*ratio);
   if(lv>=5)beep(f*(i%2?1.5:2),.13,'sine',.026,.039,f*.93);
@@ -450,29 +496,46 @@ function noise(k,i=0,lv=1){
   tune.forEach((f,j)=>beep(f,.2,"square",.053,j*.092))
  }
 }
-function music(){
- if(!profile.sound||!ac||ac.currentTime<nextTune||!visibleGame||paused||S.phase!=='wave')return;
- const base=[146.83,110,130.81,98][(beat>>3)%4],n=[0,7,12,15,7,0,12,7,0,7,14,15,12,7,10,7][beat%16];
- if(beat%2===0)beep(base/2,.36,'triangle',.13);
- if(beat%8!==5)beep(base*2**(n/12),.25,'square',.023);
- if(beat%4===0)beep(129,.13,"sine",.115,0,46);
- nextTune=ac.currentTime+(S.boss?.163:.218);beat++
-}
+function music(){if(ac&&gdMusicBus)guardiaMusic(ac,gdMusicBus,S,visibleGame,paused)}
 eventsOut=(k,v,q,i,lv)=>{
  switch(k){
+ case 'session':save();break;
+ case 'guardia':
+   if(v==='intern')noise('guardia-intern');
+   else if(v==='return')noise('guardia-return');
+   banner(q,2950);break;
+ case 'mariana':
+   if(v==='expire'){hud();break}
+   if(v!=='offer'){
+    banner((v==='supernatural'?'Tormenta reumatológica sobrenatural · ':'')+q,v==='supernatural'?4700:2600);
+    if(v==='enter'||v==='supernatural'||v==='storm')S.cameraKick=.8;
+   }
+   noise('mariana-'+v);hud();break;
+ case 'marfx':
+   effects('mar-'+v,q.x,q.y-30,'#e7abff','',i?.x||0,i?.y||0,lv||0,
+    v==='storm'||v==='supernatural'?2.2:1.1);
+   break;
+ case 'marflash':effects('number',v.x+12,v.y-20,'#ffe2ad','✦',0,0,0,.48);break;
  case "shot":effects("shot",v.x,v.y-21,color(i),String(lv),q.x,q.y-15,i,i===1?.40:.31);noise("shot",i,lv);break;
  case "impact":
    effects("impact",v.x,v.y-13,color(i),String(lv.lv),0,0,i,.36);
    effects(lv.critical?"critical":"number",v.x-8+(v.i%4)*5,v.y-35,lv.critical?"#ffdd86":"#e4fbff",String(q),0,0,i,.67);
    break;
- case "clear":effects("number",v.x+14,v.y-20,"#81ffd7","+"+q);effects("discharge",v.x,v.y,"#6fffce","",Math.sign(v.dir)||1,0,v.type,.7);noise("clear");break;
+ case "clear":
+   if(v.type===3){
+    noise('boss-win');S.cameraKick=.8;for(const t of S.towers)t.celebrate=2.1;
+    effects('celebrate',v.x,v.y-45,'#ffe3b2',v.nunBoss?'La sombra se disipa':'¡Jefe resuelto!',0,0,0,1.8)
+   }
+   effects("number",v.x+14,v.y-20,"#81ffd7","+"+q);effects("discharge",v.x,v.y,"#6fffce","",Math.sign(v.dir)||1,0,v.type,.7);noise("clear");break;
  case "haunt":noise("haunt",v.secret?1:0);if(v.secret)banner("Evento secreto · Ronda de medianoche",4500);break;
- case "leak":effects("number",Math.max(30,Math.min(771,v.x)),v.y-30,"#ff929a","−"+(v.type===3?4:v.type===2?2:1));noise('bad');break;
+ case "leak":effects("number",Math.max(30,Math.min(771,v.x)),v.y-30,"#ff929a","−"+(v.nunBoss?1:v.type===3?4:v.type===2?2:1));noise('bad');break;
  case 'build':case 'upgrade':case 'sell':
    effects("ring",v.x,v.y-15,color(v.id));noise(k==='sell'?'tap':'up');
+   if(k==='upgrade'&&v.lv===TOP){v.celebrate=3;effects('celebrate',v.x,v.y-52,color(v.id),'¡Rango máximo!',0,0,v.id,1.7)}
+   if(k==='build')v.celebrate=1.3;
    if(k==="upgrade")banner(docs[v.id].short+' · '+(v.lv===TOP?'Nivel máximo':"Nivel "+v.lv)+' · '+ability(v),2100);
    break;
- case 'line':waitingLines.push(v);break;
+ case 'line':{waitingLines.push(v);const t=S?.towers.find(t=>t.id===v.id);if(t)t.talking=2.5;break}
  case 'combo':banner('Combo · '+v,2300);break;
  case 'launch':
    get('event').hidden=true;noise('go');
@@ -482,16 +545,21 @@ eventsOut=(k,v,q,i,lv)=>{
    else if(S.boss)banner('Última oleada · '+bossName());
    break;
  case "relapse":banner("Muestra hemolizada · ¡Hay que repetirla!");noise('bad');break;
- case "boss":noise('bad');banner("★ "+bossName()+(S.level===24?' · Doctor, le tenemos un trasladito…':''));break;
+ case "boss":noise('bad');banner(v.nunBoss?'La visita de medianoche':"★ "+bossName()+(S.level===24?' · Doctor, le tenemos un trasladito…':''));break;
  case "award":banner("Logro · "+v);noise('up');break;
  case "rest":
-   noise("up");
+   noise("wave-win");for(const t of S.towers)t.celebrate=2.2;
    banner('Oleada '+S.w+' · +'+restPay(S.w)+' monedas'+(!S.infinite&&S.w%5===0?' (incluye bono de 150)':''));
    if(profile.stats.waves%10===0&&profile.stats.waves<=350)toast('¡El equipo subió a nivel '+teamLevel()+'!');
    renderPanel();save();break;
- case "end":noise(v?'win':'bad');finish(v);break;
- case "special":effects("ult",400,272,color(v),docs[v].ult,0,0,v,2.75);noise('power');break;
- case "power":noise("power");if(v===2)effects("ult",400,272,"#68ffdf","Junta médica extraordinaria",0,0,7,1.4);
+ case "end": {
+   const session=S;save();noise(v?'win':'bad');
+   if(v){effects('celebrate',400,248,'#ffe5a5','¡Llegó el relevo!',0,0,0,1.45);for(const t of S.towers)t.celebrate=2}
+   else for(const t of S.towers)t.react=2;
+   setTimeout(()=>{if(S===session&&visibleGame)finish(v)},v?1000:480);break;
+ }
+ case "special":S.cameraKick=.62;effects("ult",400,272,color(v),docs[v].ult,0,0,v,2.75);noise('power');break;
+ case "power":noise("power");if(v===2){effects("ult",400,272,"#68ffdf","Junta médica extraordinaria",0,0,7,1.4);effects('icu',415,300,'#78ffff','Soporte vital',0,0,0,1.7);S.cameraKick=.55;}
    else banner(v===1?"Se liberaron camillas":"Café de guardia · 9 s");break;
  }
 };
@@ -512,19 +580,23 @@ function animateSky(t){
  }
 }
 function loop(ts){
- const dt=Math.min(.1,Math.max(0,(ts-last)/1000));last=ts;
+ const realDt=last?Math.min(.5,Math.max(0,(ts-last)/1000)):0,dt=Math.min(.10,realDt);last=ts;
  if(visibleGame&&S&&!paused){
   presentLine(dt);
-  tickAuto(dt);
+  tickAuto(realDt);
+  marianaOfferStep(realDt);
+  S.cameraKick=Math.max(0,(S.cameraKick||0)-dt);
+  for(const t of S.towers){t.celebrate=Math.max(0,(t.celebrate||0)-dt);t.talking=Math.max(0,(t.talking||0)-dt)}
+  if(S.phase!=='wave'&&S.mariana?.exit>0)marianaStep(dt,Math.random,false);
   if(S.phase==="wave"){
    let time=dt*profile.speed;
    while(time>0){const d=Math.min(1/45,time);step(d);time-=d;if(S.phase!=='wave')break}
-   music();
    if(ts-lastSave>1800){save();lastSave=ts}
   }
   if(ts-lastHud>130){gameCanvas.classList.toggle('paper',S.event===1&&S.evTime>0);hud();lastHud=ts}
   drawFrame(calm?0:ts/1000,dt)
  }else if(!visibleGame&&!calm&&ts-lastSky>65&&!m.open){animateSky(ts/1000);lastSky=ts}
+ music();
  requestAnimationFrame(loop)
 }
 window.addEventListener("pagehide",save);
@@ -535,7 +607,7 @@ document.addEventListener('visibilitychange',()=>{
  }
 });
 window.addEventListener('resize',()=>{if(!visibleGame)resetSky()});
-mainLabel();resetSky();soundInfo();requestAnimationFrame(loop);
+mainLabel();resetSky();soundInfo();syncQuality();requestAnimationFrame(loop);
 if("serviceWorker" in navigator&&location.protocol==="https:"){
  navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{})
 }

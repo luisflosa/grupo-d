@@ -190,7 +190,8 @@ const gameCanvas=get("court"),ctx=gameCanvas.getContext("2d"),rooms=[],fx=[];
 ctx.setTransform(2,0,0,2,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium';
 function effects(kind,x,y,c,text="",x2=0,y2=0,id=0,dur=.65){
  fx.push({kind,x,y,c,text,x2,y2,id,dur,age:0});
- if(fx.length>145)fx.shift()
+ const cap={baja:44,media:78,alta:122,ultra:168}[profile.quality]||122;
+ if(fx.length>cap)fx.shift()
 }
 function drawFX(dt,now){
  const g=ctx;
@@ -199,6 +200,17 @@ function drawFX(dt,now){
   if(o.age>=o.dur){fx.splice(i,1);continue}
   let {x,y,x2,y2,c,kind,id,text}=o,k=o.age/o.dur;
   g.save();g.globalAlpha=Math.min(1,2-k*2);
+  if(kind.startsWith('mar-')){drawMarianaEffect(g,o,k,calm);g.restore();continue}
+  if((kind==='shot'&&advancedShot(g,o,k,calm))||(kind==='impact'&&advancedImpact(g,o,k,calm))
+    ||(kind==='icu'&&advancedSupport(g,o,k,calm))||(kind==='discharge'&&livingPatientDischarge(g,o,k,calm))){
+    g.restore();continue
+  }
+  if(kind==='celebrate'){
+   const n=calm?6:19;
+   for(let j=0;j<n;j++){const a=2*Math.PI*j/n,r=k*(62+j%5*13);g.save();g.translate(x+Math.cos(a)*r,y+Math.sin(a)*r*.58);g.rotate(j*.25+k*5);rect(g,-2,-2,5,9,j%2?c:'#8ff8e6');g.restore()}
+   print(g,text,Math.max(98,Math.min(702,x)),Math.max(51,y-22-k*9),'#fff4bd',19,'#0b1533');
+   g.restore();continue
+  }
   if((kind==="shot"&&cinemaProjectile(g,o,k))||artNewFx(g,o,k)){g.restore();continue}
   if(kind==="ring"){
     for(let n=0;n<8;n++){let a=n*Math.PI/4,l=10+Math.sin(k*1.6)*35;rect(g,x+l*Math.cos(a),y+l*Math.sin(a),5,5,c)}
@@ -445,11 +457,15 @@ function artNewFx(g,o,k){
 }
 
 function drawFrame(now,dt=0){
- const g=ctx,m=maps[S.map];
+ const g=ctx,m=maps[S.map],light=profile.quality==='baja';
+ g.save();
+ if(S.cameraKick>0&&!calm&&!light){const a=Math.min(3,S.cameraKick*4);g.translate(Math.sin(now*38)*a,Math.cos(now*27)*a*.46)}
  if(!rooms[S.map])rooms[S.map]=hdRoom(S.map);
  g.drawImage(rooms[S.map],0,0,800,544);
- artAtmosphere(g,now);
+ if(!light)artAtmosphere(g,now);
  cinemaAmbience(g,now,S.map,S.level);
+ livingHospital(g,now,S,calm||light);
+ if(S.haunt?.mode===2){cinemaNun(g,now,S.haunt,calm);artNun(g,now)}
  // Illuminated entrance and clock
  for(let path of m.paths){
    const x=path[0][0]<0?0:800,y=path[0][1];
@@ -473,10 +489,16 @@ function drawFrame(now,dt=0){
    if(active||(!t&&docSel>=0)){g.setLineDash([6,5]);g.lineDashOffset=-now*14;oval(g,x,y,37,24,'#fff0',cc);g.setLineDash([])}
    if(!t)continue;
    artMountain(g,x,y,t,now);
-   const d=docs[t.id],pose=t.blink>0?3:0,bob=Math.round(Math.sin(now*3+j)*1.5);
-   if(t.lv>=5)for(let q=0;q<5;q++){let phase=(now*.35+q/5)%1;rect(g,x+Math.sin(q*14+phase)*30,y-4-phase*66,4,5,t.lv>=6?'#ffdb57':d.c)}
-   if(d.dual){g.drawImage(getSprite(4,false,pose,t.lv),x-38,y-52+bob,48,59);g.drawImage(getSprite(6,false,pose,t.lv),x-10,y-50-bob,48,59)}
-   else g.drawImage(getSprite(d.sprite,false,pose,t.lv),x-26,y-57+bob,52,64);
+   const d=docs[t.id],away=guardiaAway(t),pose={attack:Math.max((t.blink||0)*5,(t.windup||0)*5),
+    celebrate:Math.min(1,t.celebrate||0),fatigue:S.phase==='prep'?.30:0};
+   if(!away)livingDoctor(g,t,now,calm,pose);
+   if(!away&&t.talking>0&&profile.quality!=='baja'){
+    hdBox(g,x+15,y-54,20,13,5,'#203957',d.c);print(g,'···',x+25,y-46,'#e4fcff',12);
+   }
+   if(away){
+    const e=S.guardia.away;
+    print(g,Math.ceil(Math.max(0,e.start+e.duration-S.guardia.clock))+' s',x,y-16,'#ffecad',13,'#192f44');
+   }
    rect(g,x-17,y+11,34,17,'#102140');rect(g,x-15,y+11,30,2,d.c);print(g,(t.lv>=6?'★':'N')+t.lv,x,y+25,t.lv===TOP?'#ffdb39':'#fff',14);
    if(t.lv>=6&&t.reload<=0)print(g,"★",x+22,y-46,"#ffdb39",20,"#493019");
    if(t.lv<TOP&&S.cash>=costUp(t))print(g,"+",x+(t.lv>=6?-23:22),y-45,"#ffef6b",20,"#162042");
@@ -486,14 +508,22 @@ function drawFrame(now,dt=0){
    const h=boss?78:p.type===2?57:47,w=Math.floor(h*.8125);
    oval(g,x,y+5,w/2,7,'#13224266');
    g.save();g.translate(x,y);if(p.dir<0)g.scale(-1,1);
-   artPatient(g,p,w,h,now);g.restore();
+   if(p.nunBoss){
+    const shift=calm?0:Math.sin(now*4)*5;
+    g.translate(0,-10+shift);g.globalAlpha=.88;
+    g.beginPath();g.moveTo(-35,8);g.quadraticCurveTo(-21,-18,-20,-46);g.bezierCurveTo(-12,-79,13,-79,22,-47);g.quadraticCurveTo(22,-18,38,8);g.closePath();g.fillStyle='#1c173c';g.fill();g.strokeStyle='#9c8bde';g.lineWidth=2;g.stroke();
+    oval(g,0,-49,14,20,'#c4c2d8','#4a4068');oval(g,-5,-50,2.4,2.4,'#151326');oval(g,5,-50,2.4,2.4,'#151326');oval(g,0,-39,2.5,3.5,'#33264a');
+   }else livingPatient(g,p,w,h,now,calm);
+   g.restore();
    if(p.slow||p.stun||S.freeze)oval(g,x,y-h*.3,w*.58,h*.56,'#54eaff49','#b8fffd');
    if(p.mark>0)print(g,'✚',x+w*.48,y-h*.62,'#fcfcf1',15,"#2157ac");
    const bar=boss?64:42;
    rect(g,x-bar/2-2,y-h-4,bar+4,10,'#091d3b');rect(g,x-bar/2,y-h-2,Math.max(1,Math.floor(bar*p.hp/p.max)),6,p.hp/p.max<.2?"#ff797d":c);
    if(boss||p.shield)print(g,boss?'★':'?',x,y-h-8,'#ffdf47',20,"#182549");
  }
+ guardiaDraw(g,now,calm);
+ if(S.mariana)drawMariana(g,S.mariana,now,calm);
  drawFX(dt,now);
- if(S.haunt)cinemaNun(g,now,S.haunt,calm);
- artNun(g,now);
+ if(S.haunt&&S.haunt.mode!==2){cinemaNun(g,now,S.haunt,calm);artNun(g,now)}
+ g.restore();
 }

@@ -341,3 +341,20 @@ img.face{image-rendering:auto}
 @media(max-aspect-ratio:11/10){.lockup .hd-title{font-size:clamp(50px,13vw,98px)}.tagline span{font-size:clamp(.63rem,2.65vw,1rem)}}
 
 @media(max-aspect-ratio:11/10){#scene{background-size:auto 100%;background-position:87% center}.tagline span{width:auto}}
+
+#mariana-notice{position:absolute;z-index:4;top:13%;left:50%;width:min(91%,430px);transform:translateX(-50%);padding:9px 11px;border:1px solid #efcc8c;border-radius:13px;color:#fff4cb;background:linear-gradient(120deg,#331647f5,#132240f7);box-shadow:0 8px 24px #030a1b99;animation:legend-arrive .32s ease-out both}
+#mariana-notice strong{display:block;font-size:clamp(.76rem,2vw,.99rem);line-height:1.16}
+#mariana-notice>div{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+#mariana-clock{font-size:.76rem;font-variant-numeric:tabular-nums}
+#mariana-notice button{padding:.38rem .72rem;min-height:42px;white-space:nowrap;border-radius:8px;font-size:.82rem}
+#mariana-status{position:absolute;top:9%;right:2%;z-index:3;padding:4px 8px;border:1px solid #e5aaff;border-radius:999px;background:#301e49e5;color:#fff0fb;font-size:.72rem;pointer-events:none}
+@keyframes legend-arrive{from{opacity:0;transform:translate(-50%,-12px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+#wave-status{display:flex;align-items:center;gap:7px;justify-content:space-between;flex-shrink:0;color:#bfeaff}
+#wave-status small{font-size:.69rem;white-space:nowrap}#wave-progress{height:8px;flex:1;min-width:40px;accent-color:#76e1ce}
+.gd-options{display:grid;gap:17px;margin:12px 0}.gd-options label{display:grid;gap:5px}
+.gd-options input{width:100%;accent-color:#83e1ce}.gd-quality{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.gd-quality button{text-transform:capitalize;background:#13294a;min-height:44px;border:1px solid #48617f;border-radius:8px;color:#def5ff;padding-inline:3px}
+.gd-quality button[aria-pressed=true]{background:#1f5050;color:#d1ffec;border-color:#8ce8d2}
+@media(prefers-reduced-motion:reduce){#mariana-notice{animation:none}}
+.ward-props{position:absolute;z-index:2;display:flex;gap:3px;bottom:1.1%;right:1.2%}
+.ward-props button{width:31px;height:31px;padding:0;border:1px solid #6ea0b9;border-radius:8px;color:#e3fbff;background:#14273edc;font-size:15px}

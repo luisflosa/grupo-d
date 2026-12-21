@@ -60,6 +60,7 @@ const rounds=[
  ["No se dice rash, es brote.",
   "Y no se dice «cosita». ¿Dónde está la foto?",
   "Sin filtro, porfa. Esa piel ya viene con diagnóstico.",
+  "No se dice rash, se dice brote.",
   "¿La foto la tomaron con la calculadora?",
   "¿Quién escribió «ronchilla de aspecto raro»?",
   "Me mandaron tres fotos. En las tres sale el dedo de Felipe.",
