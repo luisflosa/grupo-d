@@ -161,17 +161,17 @@ function release(t){
 function futureEvent(){
  if(S.w===0)return -1;
  if(!S.infinite&&S.level===19&&S.w+1===S.total)return 1;
- if(!S.infinite&&S.level%5===4&&S.w+1===S.total)return -1;
+ if(!S.infinite&&S.w+1===S.total)return -1;
  if(S.level===0&&S.w===1)return 0;
  if(S.level<2&&!S.infinite&&S.w>1)return -1;
  return (S.w%2===1||S.level>14)?pick(S.w*3+S.level*5+2,events.length):-1;
 }
 function nextBoss(){
  if(S.infinite)return (S.w+1)%5===0;
- return S.w+1===S.total&&S.level%5===4
+ return S.w+1===S.total
 }
 function bossName(){
- return S.infinite?"Traslado especial":levels[S.level];
+ return wardBossEntry(S.level,S.infinite).name;
 }
 function launch(){
  if(S.phase!=='prep'||!S.towers.length)return false;
@@ -179,31 +179,39 @@ function launch(){
  if(S.event===3)S.cash+=60;
  if(S.event===0)S.boost=Math.max(S.boost,12);
  let w=S.w,l=S.infinite?Math.min(24,Math.floor((w-1)*1.4)):S.level;
- // Real simulation seconds at ×1. Paced admissions leave the last patients a short time to clear.
+ // Global campaign pacing: a new shift never resets the underlying difficulty curve.
  const progress=Math.min(1,(w-1)/Math.max(1,(S.total||18)-1));
- const window=Math.round(60+3.64*l+progress*(12+7*l/24));
- const steady=Math.round(16+1.16*l+8*progress);
+ const waveIndex=S.infinite?w-1:Array.from({length:l},(_,i)=>waveTotal(i)).reduce((sum,n)=>sum+n,0)+w-1;
+ const campaign= Math.min(1,waveIndex/349);
+ const window=Math.round(S.infinite?60+108*Math.min(1,waveIndex/58)**.78:60+108*campaign**.82);
+ const steady=Math.round(S.infinite?16+39*Math.min(1,waveIndex/58):16+39*campaign**.9);
  let n=steady+(S.event===4?Math.ceil(steady*.53):0);
  S.waveClock=0;S.waveWindow=window;S.waveEndAt=window+1.2;
  S.economy=Math.min(.84,.63+l*.008);
  S.marOffer=0;
  const mult=(1+.066*l+.0015*l*l)*(1+.88*Math.min(1,l/15)*Math.min(1,(w-1)/5));
- // Let new teams learn the upgrade paths. Later shifts need higher-level posts.
  const slope=.76+.13*Math.floor(l/5);
  const pressure=S.infinite?w:Math.min(w,6)+Math.max(0,w-6)*slope;
- // Two short routes in Pasillo central need time to build up both sides.
- const split=!S.infinite&&l>=10&&S.map===2;
- const opening=split?1-.13*Math.min(1,w/3)*Math.max(0,Math.min(1,(12-w)/6)):1;
- const health=(21+11*pressure+1.74*pressure*pressure)*mult*opening*(S.infinite?Math.pow(1.095,Math.max(0,w-7)):1);
+ // Interpolate from the previous shift's final threat level, not its first.
+ const endpoint=(level)=>{
+  const count=waveTotal(level),p=6+(count-6)*(.76+.13*Math.floor(level/5));
+  return (21+11*p+1.74*p*p)*(1+.066*level+.0015*level*level)*(1+.88*Math.min(1,level/15));
+ };
+ const from=l>0?endpoint(l-1):33.74;
+ const health=S.infinite?(21+11*pressure+1.74*pressure*pressure)*mult*Math.pow(1.095,Math.max(0,w-7)):
+   from+(endpoint(l)-from)*(l? w/S.total:progress)**1.1;
  S.queue=[];S.haunt=null;
+ const finale=S.boss?wardBossEntry(S.level,S.infinite):null;
  for(let j=0;j<n;j++){
    const route=j%trails[S.map].length;
    const kind=Math.floor(rng()*7),boss=S.boss&&j===Math.floor(n*.63);
-   const type=boss?3:(w>1&&j%6===3)?2:j%5===1?1:0;
-   const base=type===3?5.4:type===2?1.65:type===1?.76:1;
+   const type=boss?3:((w>1||l>0)&&j%Math.max(4,7-Math.floor(l/8))===3)?2:j%5===1?1:0;
+   const scale=finale?.kind==='final'||S.infinite||l%5===4?5.4:Math.min(4.9,2.6+l*.095+(finale?.kind==='traslado'?.3:0));
+   const base=type===3?scale:type===2?1.65:type===1?.76:1;
    const hp=Math.floor(health*base*(.94+rng()*.12)*(S.event===4?.36:1)*(S.event===7&&j===0?2:1));
-   const spd=(69+Math.min(26,l*.67+w*1.3))*(type===3?.66:type===1?1.34:type===2?.81:1);
-   S.queue.push({i:j,kind,type,hp,max:hp,speed:spd,route,d:0,slow:0,mark:0,stun:0,flash:0,dir:1,alt:j%4,shield:(boss&&l===4)||(!boss&&l>=10&&j%8===6),revive:boss&&l===9});
+   const spd=(69+Math.min(26,S.infinite?w*1.3:campaign*26))*(type===3?finale.speed:type===1?1.34:type===2?.81:1);
+   S.queue.push({i:j,kind,type,hp,max:hp,speed:spd,route,d:0,slow:0,mark:0,stun:0,flash:0,dir:1,alt:j%4,shield:(boss&&(l===4||finale.kind==='visita'&&l>=7))||(!boss&&l>=10&&j%8===6),revive:boss&&l===9,
+    ...(boss?{wardBoss:finale.kind,wardBossName:finale.name}:null)});
  }
  S.count=n;S.interval=window/(n-1);
  eventsOut('launch');
@@ -352,12 +360,14 @@ function step(dt){
  for(let p of S.enemies){
    if(p.hp<=0)continue;
    for(const k of ["slow","mark","stun","flash"])p[k]=Math.max(0,p[k]-dt);
-   if(p.stun<=0&&S.freeze<=0)p.d+=dt*p.speed*(p.slow>0?.53:1)*(S.event===6&&S.evTime?1.3:1);
+   p.wardHurry=Math.max(0,(p.wardHurry||0)-dt);
+   const variantSpeed=wardBossMove(p,dt)*(p.wardHurry>0?1.19:1);
+   if(p.stun<=0&&S.freeze<=0)p.d+=dt*p.speed*variantSpeed*(p.slow>0?.53:1)*(S.event===6&&S.evTime?1.3:1);
    updateXY(p);
    if(p.type===3&&S.level===14){p.kind=Math.floor(p.d/146)%7;p.shield=p.mark<=0&&p.d%146<62}
    if(p.left<=0){
     for(const doc of S.towers)doc.react=Math.max(doc.react||0,1.05);
-    S.beds=Math.max(0,S.beds-(p.nunBoss?1:p.type===3?4:p.type===2?2:1));S.lost++;p.hp=0;eventsOut("leak",p);
+    S.beds=Math.max(0,S.beds-(wardBossCamillas(p)));S.lost++;p.hp=0;eventsOut("leak",p);
     if(S.beds===0){done(false);return}
    }
  }

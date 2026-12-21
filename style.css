@@ -417,3 +417,6 @@ img.face{image-rendering:auto}
 #home #reload-game:disabled{opacity:.6}
 @media(max-width:420px){#home footer{gap:5px}#home #reload-game{margin-inline:3px;font-size:.64rem;padding-inline:4px}#home footer>span{font-size:.69rem}}
 #jose-status{position:absolute;z-index:3;bottom:9%;right:2%;padding:4px 8px;background:#392a38eb;border:1px solid #fcc188;border-radius:999px;color:#fff0d1;font-size:.73rem;pointer-events:none;font-variant-numeric:tabular-nums}
+#ward-boss{display:flex;align-items:center;gap:6px;min-height:19px;flex-shrink:0;color:#ffe8a6;font-size:clamp(.69rem,2vw,.83rem);font-weight:750}
+#ward-boss-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ward-boss-bar{flex:1;min-width:47px;height:7px;accent-color:#ff987f}

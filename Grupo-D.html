@@ -99,7 +99,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="grupo-d-release" content="arcade-11">
+<meta name="grupo-d-release" content="arcade-12">
 <meta name="theme-color" content="#081638"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Grupo D">
@@ -530,6 +530,9 @@ img.face{image-rendering:auto}
 #home #reload-game:disabled{opacity:.6}
 @media(max-width:420px){#home footer{gap:5px}#home #reload-game{margin-inline:3px;font-size:.64rem;padding-inline:4px}#home footer>span{font-size:.69rem}}
 #jose-status{position:absolute;z-index:3;bottom:9%;right:2%;padding:4px 8px;background:#392a38eb;border:1px solid #fcc188;border-radius:999px;color:#fff0d1;font-size:.73rem;pointer-events:none;font-variant-numeric:tabular-nums}
+#ward-boss{display:flex;align-items:center;gap:6px;min-height:19px;flex-shrink:0;color:#ffe8a6;font-size:clamp(.69rem,2vw,.83rem);font-weight:750}
+#ward-boss-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ward-boss-bar{flex:1;min-width:47px;height:7px;accent-color:#ff987f}
 
 </style>
 </head>
@@ -614,6 +617,7 @@ img.face{image-rendering:auto}
         <button id="autowaves" data-act="auto" aria-pressed="false">Oleadas automáticas: OFF</button>
         <span id="countdown" role="status" hidden></span>
       </div>
+      <div id="ward-boss" hidden><span id="ward-boss-label"></span><progress id="ward-boss-bar" max="100" aria-label="Atención pendiente del jefe"></progress></div>
       <div id="wave-status" hidden><progress id="wave-progress" aria-label="Progreso de la oleada" max="100"></progress><small id="pending-patients"></small></div>
       <button class="gold" id="go" data-act="wave"></button>
     </aside>
@@ -951,17 +955,17 @@ function release(t){
 function futureEvent(){
  if(S.w===0)return -1;
  if(!S.infinite&&S.level===19&&S.w+1===S.total)return 1;
- if(!S.infinite&&S.level%5===4&&S.w+1===S.total)return -1;
+ if(!S.infinite&&S.w+1===S.total)return -1;
  if(S.level===0&&S.w===1)return 0;
  if(S.level<2&&!S.infinite&&S.w>1)return -1;
  return (S.w%2===1||S.level>14)?pick(S.w*3+S.level*5+2,events.length):-1;
 }
 function nextBoss(){
  if(S.infinite)return (S.w+1)%5===0;
- return S.w+1===S.total&&S.level%5===4
+ return S.w+1===S.total
 }
 function bossName(){
- return S.infinite?"Traslado especial":levels[S.level];
+ return wardBossEntry(S.level,S.infinite).name;
 }
 function launch(){
  if(S.phase!=='prep'||!S.towers.length)return false;
@@ -969,31 +973,39 @@ function launch(){
  if(S.event===3)S.cash+=60;
  if(S.event===0)S.boost=Math.max(S.boost,12);
  let w=S.w,l=S.infinite?Math.min(24,Math.floor((w-1)*1.4)):S.level;
- // Real simulation seconds at ×1. Paced admissions leave the last patients a short time to clear.
+ // Global campaign pacing: a new shift never resets the underlying difficulty curve.
  const progress=Math.min(1,(w-1)/Math.max(1,(S.total||18)-1));
- const window=Math.round(60+3.64*l+progress*(12+7*l/24));
- const steady=Math.round(16+1.16*l+8*progress);
+ const waveIndex=S.infinite?w-1:Array.from({length:l},(_,i)=>waveTotal(i)).reduce((sum,n)=>sum+n,0)+w-1;
+ const campaign= Math.min(1,waveIndex/349);
+ const window=Math.round(S.infinite?60+108*Math.min(1,waveIndex/58)**.78:60+108*campaign**.82);
+ const steady=Math.round(S.infinite?16+39*Math.min(1,waveIndex/58):16+39*campaign**.9);
  let n=steady+(S.event===4?Math.ceil(steady*.53):0);
  S.waveClock=0;S.waveWindow=window;S.waveEndAt=window+1.2;
  S.economy=Math.min(.84,.63+l*.008);
  S.marOffer=0;
  const mult=(1+.066*l+.0015*l*l)*(1+.88*Math.min(1,l/15)*Math.min(1,(w-1)/5));
- // Let new teams learn the upgrade paths. Later shifts need higher-level posts.
  const slope=.76+.13*Math.floor(l/5);
  const pressure=S.infinite?w:Math.min(w,6)+Math.max(0,w-6)*slope;
- // Two short routes in Pasillo central need time to build up both sides.
- const split=!S.infinite&&l>=10&&S.map===2;
- const opening=split?1-.13*Math.min(1,w/3)*Math.max(0,Math.min(1,(12-w)/6)):1;
- const health=(21+11*pressure+1.74*pressure*pressure)*mult*opening*(S.infinite?Math.pow(1.095,Math.max(0,w-7)):1);
+ // Interpolate from the previous shift's final threat level, not its first.
+ const endpoint=(level)=>{
+  const count=waveTotal(level),p=6+(count-6)*(.76+.13*Math.floor(level/5));
+  return (21+11*p+1.74*p*p)*(1+.066*level+.0015*level*level)*(1+.88*Math.min(1,level/15));
+ };
+ const from=l>0?endpoint(l-1):33.74;
+ const health=S.infinite?(21+11*pressure+1.74*pressure*pressure)*mult*Math.pow(1.095,Math.max(0,w-7)):
+   from+(endpoint(l)-from)*(l? w/S.total:progress)**1.1;
  S.queue=[];S.haunt=null;
+ const finale=S.boss?wardBossEntry(S.level,S.infinite):null;
  for(let j=0;j<n;j++){
    const route=j%trails[S.map].length;
    const kind=Math.floor(rng()*7),boss=S.boss&&j===Math.floor(n*.63);
-   const type=boss?3:(w>1&&j%6===3)?2:j%5===1?1:0;
-   const base=type===3?5.4:type===2?1.65:type===1?.76:1;
+   const type=boss?3:((w>1||l>0)&&j%Math.max(4,7-Math.floor(l/8))===3)?2:j%5===1?1:0;
+   const scale=finale?.kind==='final'||S.infinite||l%5===4?5.4:Math.min(4.9,2.6+l*.095+(finale?.kind==='traslado'?.3:0));
+   const base=type===3?scale:type===2?1.65:type===1?.76:1;
    const hp=Math.floor(health*base*(.94+rng()*.12)*(S.event===4?.36:1)*(S.event===7&&j===0?2:1));
-   const spd=(69+Math.min(26,l*.67+w*1.3))*(type===3?.66:type===1?1.34:type===2?.81:1);
-   S.queue.push({i:j,kind,type,hp,max:hp,speed:spd,route,d:0,slow:0,mark:0,stun:0,flash:0,dir:1,alt:j%4,shield:(boss&&l===4)||(!boss&&l>=10&&j%8===6),revive:boss&&l===9});
+   const spd=(69+Math.min(26,S.infinite?w*1.3:campaign*26))*(type===3?finale.speed:type===1?1.34:type===2?.81:1);
+   S.queue.push({i:j,kind,type,hp,max:hp,speed:spd,route,d:0,slow:0,mark:0,stun:0,flash:0,dir:1,alt:j%4,shield:(boss&&(l===4||finale.kind==='visita'&&l>=7))||(!boss&&l>=10&&j%8===6),revive:boss&&l===9,
+    ...(boss?{wardBoss:finale.kind,wardBossName:finale.name}:null)});
  }
  S.count=n;S.interval=window/(n-1);
  eventsOut('launch');
@@ -1142,12 +1154,14 @@ function step(dt){
  for(let p of S.enemies){
    if(p.hp<=0)continue;
    for(const k of ["slow","mark","stun","flash"])p[k]=Math.max(0,p[k]-dt);
-   if(p.stun<=0&&S.freeze<=0)p.d+=dt*p.speed*(p.slow>0?.53:1)*(S.event===6&&S.evTime?1.3:1);
+   p.wardHurry=Math.max(0,(p.wardHurry||0)-dt);
+   const variantSpeed=wardBossMove(p,dt)*(p.wardHurry>0?1.19:1);
+   if(p.stun<=0&&S.freeze<=0)p.d+=dt*p.speed*variantSpeed*(p.slow>0?.53:1)*(S.event===6&&S.evTime?1.3:1);
    updateXY(p);
    if(p.type===3&&S.level===14){p.kind=Math.floor(p.d/146)%7;p.shield=p.mark<=0&&p.d%146<62}
    if(p.left<=0){
     for(const doc of S.towers)doc.react=Math.max(doc.react||0,1.05);
-    S.beds=Math.max(0,S.beds-(p.nunBoss?1:p.type===3?4:p.type===2?2:1));S.lost++;p.hp=0;eventsOut("leak",p);
+    S.beds=Math.max(0,S.beds-(wardBossCamillas(p)));S.lost++;p.hp=0;eventsOut("leak",p);
     if(S.beds===0){done(false);return}
    }
  }
@@ -1824,7 +1838,7 @@ function drawFrame(now,dt=0){
     g.translate(0,-10+shift);g.globalAlpha=.88;
     g.beginPath();g.moveTo(-35,8);g.quadraticCurveTo(-21,-18,-20,-46);g.bezierCurveTo(-12,-79,13,-79,22,-47);g.quadraticCurveTo(22,-18,38,8);g.closePath();g.fillStyle='#1c173c';g.fill();g.strokeStyle='#9c8bde';g.lineWidth=2;g.stroke();
     oval(g,0,-49,14,20,'#c4c2d8','#4a4068');oval(g,-5,-50,2.4,2.4,'#151326');oval(g,5,-50,2.4,2.4,'#151326');oval(g,0,-39,2.5,3.5,'#33264a');
-   }else livingPatient(g,p,w,h,now,calm);
+   }else if(!p.wardBoss||!wardBossArt(g,p,w,h,now,calm))livingPatient(g,p,w,h,now,calm);
    g.restore();
    if(p.slow||p.stun||S.freeze)oval(g,x,y-h*.3,w*.58,h*.56,'#54eaff49','#b8fffd');
    if(p.mark>0)print(g,'✚',x+w*.48,y-h*.62,'#fcfcf1',15,"#2157ac");
@@ -4079,6 +4093,164 @@ function drawJose(g,j,now,reduced=false){
 
 </script><script>
 "use strict";
+// Fictional challenges, with their own look, tactics and end-of-shift announcements.
+const wardBossRoster=[
+ ['visita','Visita General'],['z','Z'],['ra','RA'],['pasillo','Pasillo lleno'],['traslado','El referido sin referencia'],
+ ['visita','Visita General: pase de tarde'],['ra','RA: expediente de vuelta'],['z','Z: cambio de turno'],['pasillo','No hay campo'],['traslado','Muestra hemolizada'],
+ ['z','Z: ronda nocturna'],['visita','Visita General: el último café'],['ra','RA: interconsulta urgente'],['traslado','Código nocturno'],['ra','La interconsulta eterna'],
+ ['pasillo','Sin relevo'],['z','Z: madrugada'],['traslado','Traslado desde la UCI'],['visita','Visita General: Emergencias al límite'],['ra','La caída del EDUS'],
+ ['visita','Visita General: domingo'],['z','Z: Nochebuena'],['pasillo','Navidad en el San Juan'],['ra','RA: un minuto más'],['final','El traslado de las 6:59']
+];
+const wardBossProfiles={
+ visita:{line:'«¿Ya pasaron la visita?»',speed:.68,c:'#fbdc88',tip:'Trae expedientes protegidos en guardias avanzadas.'},
+ z:{line:'«Solo cinco minutitos más…»',speed:.66,c:'#cdb3ff',tip:'Se adormece y después acelera por ratos.'},
+ ra:{line:'«Me falta revisar una cosita».',speed:.66,c:'#8adfff',tip:'Puede volver a cubrirse con su expediente. Medicina Interna le quita la protección.'},
+ traslado:{line:'«Doctor, le tenemos un trasladito…»',speed:.69,c:'#ffc092',tip:'Avanza despacio, pero aguanta más.'},
+ pasillo:{line:'«¿Seguro que quedan camillas?»',speed:.73,c:'#a3fad1',tip:'Al entrar, acelera brevemente a quienes tiene cerca.'},
+ final:{line:'«Último trasladito, antes del relevo».',speed:.65,c:'#ffb1b5',tip:'El jefe más resistente de la campaña.'}
+};
+function wardBossEntry(level,infinite){
+ const [kind,name]=infinite?['traslado','Traslado especial']:wardBossRoster[level]||wardBossRoster[0];
+ return {...wardBossProfiles[kind],kind,name};
+}
+function wardBossLabel(p){
+ if(p?.nunBoss)return 'La visita de medianoche';
+ return p?.wardBossName||wardBossEntry(S.level,S.infinite).name;
+}
+function wardBossCamillas(p){
+ return p?.nunBoss?1:p?.type===3?((p.wardBoss&&!S.infinite)?Math.min(4,2+Math.floor((S.level+1)/8)):4):p?.type===2?2:1;
+}
+function wardBossMove(p,dt){
+ if(!p.wardBoss)return 1;
+ p.wardAge=(p.wardAge||0)+dt;
+ if(p.wardBoss==='z')return p.wardAge%10<3?.73:1.14;
+ if(p.wardBoss==='pasillo'){
+  if((p.wardPulse??0)<=0){p.wardPulse=11;for(const e of S.enemies)if(e!==p&&e.type<3&&e.hp>0&&meters(e,p)<125)e.wardHurry=2.25}
+  p.wardPulse-=dt;
+ }
+ if(p.wardBoss==='ra'&&S.level!==14&&S.level>=3&&!p.wardRefilled&&p.hp<=p.max*.51){
+  p.wardRefilled=true;if(!(p.mark>0))p.shield=true;
+ }
+ if(p.wardBoss==='visita'&&!p.wardOpened&&p.hp<p.max*.72){
+  p.wardOpened=true;p.shield=false;
+ }
+ return 1;
+}
+
+</script><script>
+"use strict";
+// These are fictional hospital scenes. Draw at the translated, facing-right patient origin.
+const wardBossDrawing=(()=>{
+ const edge='#152643', pale='#f1fbff', gold='#ffe096', teal='#85ead8', blue='#96c8ef', lilac='#e7c9fd';
+ const hues={visita:teal,z:blue,ra:lilac,traslado:'#8de3f6',pasillo:'#ffc7a1',final:gold};
+ const modes={visita:rounds,z:sleepy,ra:consult,traslado:transfer,pasillo:hall,final:chief};
+ function rect(g,x,y,w,h,r,c,line=edge){
+  g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=c;g.fill();
+  if(line){g.strokeStyle=line;g.lineWidth=1.6;g.stroke()}
+ }
+ function ellipse(g,x,y,a,b,c){
+  g.beginPath();g.ellipse(x,y,a,b,0,0,2*Math.PI);g.fillStyle=c;g.fill();
+ }
+ function path(g,p,c,t=2,fill){
+  g.beginPath();g.moveTo(...p[0]);for(let j=1;j<p.length;j++)p[j].length===4?g.quadraticCurveTo(...p[j]):g.lineTo(...p[j]);
+  if(fill){g.closePath();g.fillStyle=fill;g.fill()}g.lineJoin='round';g.lineCap='round';g.strokeStyle=c;g.lineWidth=t;g.stroke();
+ }
+ function label(g,text,x,y,size,c){
+  g.fillStyle=c;g.textAlign='center';g.textBaseline='middle';g.font='900 '+size+'px system-ui,sans-serif';g.fillText(text,x,y);
+ }
+ function wheel(g,x,y,r,a){
+  ellipse(g,x,y,r,r,edge);ellipse(g,x,y,r-1.8,r-1.8,blue);
+  for(let j=0;j<4;j++){const q=a+j*Math.PI/2;path(g,[[x,y],[x+(r-2)*Math.cos(q),y+(r-2)*Math.sin(q)]],edge,1)}
+  ellipse(g,x,y,r*.2,r*.2,pale)
+ }
+ function head(g,x,y,skin='#e9b798',hair='#443344',mood=0){
+  ellipse(g,x-1,y-2,10,11,hair);ellipse(g,x+1,y,8.8,9.2,skin);ellipse(g,x-6,y+1,2.3,3.2,skin);
+  path(g,[[x-7,y-2],[x-6,y-11,x+7,y-6]],hair,3);
+  if(mood===-1)path(g,[[x+1,y],[x+3,y+2,x+5,y]],edge,1);
+  else ellipse(g,x+4,y-.4,.9,1.45,edge);
+  path(g,[[x+2,y+4],[x+3.6,y+(mood>0?7:4),x+6,y+3.5]],'#743f4f',1);
+ }
+ function walker(g,x,y,f,c,skin,hair,mood=1,s=1){
+  g.save();g.translate(x,y-Math.abs(Math.sin(f))*1.5*s);g.scale(s,s);
+  const a=Math.sin(f)*5.7;
+  path(g,[[-3,-18],[-4-a*.4,-8],[-3-a,0]],'#34516d',5.7);path(g,[[4,-18],[5+a*.4,-8],[5+a,-1]],edge,5.7);
+  path(g,[[a+4,-1],[a+9,-1]],pale,4);path(g,[[-a-4,0],[-a+1,0]],blue,4);
+  rect(g,-10,-39,20,24,6,c);
+  path(g,[[-7,-35],[-3,-24,-1,-19]],'#ffffff85',1.55);
+  path(g,[[7,-35],[11-a*.65,-26],[13-a*.4,-24]],c,5);ellipse(g,13-a*.4,-24,2.5,2.5,skin);
+  head(g,1,-47,skin,hair,mood);
+  g.restore();
+ }
+ function clipboard(g,x,y,r=0){
+  g.save();g.translate(x,y);g.rotate(r);rect(g,-11,-16,22,29,3,'#547390');rect(g,-8,-12,16,22,2,pale);rect(g,-4,-17,8,5,2,gold);
+  for(let j=0;j<3;j++)path(g,[[-5,j*6-8],[j%2?0:5,j*6-8]],'#829ab4',1.5);
+  g.restore();
+ }
+ function rounds(g,f,t,r){
+  walker(g,-24,0,f+.75,'#789dd0','#bb7f62','#302b40',1,.75);
+  walker(g,0,0,f,teal,'#e8b792','#43384b');clipboard(g,14,-31,r?0:Math.sin(f)*.17);
+  path(g,[[-4,-38],[0,-32],[5,-38]],pale,1.6)
+ }
+ function sleepy(g,f,t,r){
+  const b=r?0:Math.sin(t*3)*1.6;
+  path(g,[[-22,-31],[-16,-11],[11,-11],[21,0]],edge,5);
+  wheel(g,-10,-3,11,f);wheel(g,16,0,5,f);
+  rect(g,-17,-34,21,24,6,'#5977ac');
+  g.save();g.translate(0,b);g.rotate(-.2);head(g,-6,-39,'#d59476','#433748',-1);g.restore();
+  path(g,[[-14,-20],[1,-19,15,-9],[24,-7],[16,-1],[1,-7],[-14,-7]],edge,1.6,blue);
+  path(g,[[-12,-16],[0,-13,16,-6]],pale,1.6);
+  for(let j=0;j<(r?1:3);j++){const y=-58-j*9+(r?0:Math.sin(t*3-j)*2);label(g,'Z',7+j*9,y,11+j*2,j%2?pale:blue)}
+ }
+ function consult(g,f,t,r){
+  walker(g,-7,0,f,lilac,'#cf9376','#56394b');
+  g.save();g.translate(10,-32);g.rotate(r?-.04:Math.sin(f)*.09-.08);
+  rect(g,-12,-9,31,22,3,'#9966b1');rect(g,-9,-13,25,18,3,pale);
+  rect(g,-14,-7,34,21,3,'#e4bdf5');label(g,'RA',2,4,12,edge);g.restore()
+ }
+ function transfer(g,f,t,r){
+  walker(g,-27,0,f+.4,'#6fbbb4','#c08c70','#362c3f',1,.8);
+  walker(g,30,0,f+1.3,'#6197c3','#e9b78d','#4a3648',1,.71);
+  path(g,[[-21,-16],[-16,-4],[17,-4],[22,-16]],edge,4);
+  path(g,[[-16,-4],[20,-15],[17,-4]],blue,1.8);
+  rect(g,-25,-21,54,10,4,edge);rect(g,-23,-21,50,5,2,pale);
+  head(g,-12,-27,'#d29d81','#3b3449',1);
+  rect(g,-4,-27,29,10,4,'#86d8df');wheel(g,-16,0,5,f);wheel(g,19,0,5,f);
+  path(g,[[22,-21],[22,-42],[26,-42]],blue,1.7);rect(g,23,-42,7,9,2,'#ddfff6')
+ }
+ function hall(g,f,t,r){
+  walker(g,-22,-4,-f*.75,'#e19987','#efc09a','#593c44',1,.77);
+  walker(g,20,-1,f+.6,'#9fa2df','#c08565','#322d40',1,.85);
+  walker(g,-2,1,f,'#e7ba84','#d29676','#433648',1,1);
+  rect(g,-17,-23,29,10,3,'#fff1d3');label(g,'TURNO',-2,-18,8,edge);
+  for(let j=0;j<3;j++){const v=r?0:Math.sin(t*4+j)*2;ellipse(g,25+j*5,-48-j*2+v,1.65,1.65,gold)}
+ }
+ function chief(g,f,t,r){
+  walker(g,-26,1,f+.55,'#6d9bc7','#d29378','#46394b',1,.78);
+  walker(g,23,1,f+1.3,'#b28bd0','#c88567','#372e42',1,.81);
+  walker(g,0,0,f,gold,'#edbd91','#493546',1,1.13);
+  clipboard(g,11,-36,r?0:Math.sin(f)*.09);
+  rect(g,-28,-27,55,10,4,'#29456b');
+  label(g,'GUARDIA D',-.5,-22,9,'#fff5d3');
+  if(!r)ellipse(g,27,-42+Math.sin(t*3)*2,2.4,2.4,gold)
+ }
+ function draw(g,p,w,h,now,reduced){
+  const id=p&&p.wardBoss;if(typeof id!=='string'||!Object.prototype.hasOwnProperty.call(modes,id))return false;
+  const t=Number.isFinite(now)?now:0,f=reduced?0:(Number(p.d)||0)*.15+(Number(p.i)||0)*.4;
+  const k=Math.max(0,Math.min(1,(Number(p.flash)||0)*5));
+  g.save();g.scale(1.07,1.07);
+  ellipse(g,0,4,32,7,'#17314e52');
+  if(k){if(!reduced){g.translate(Math.sin(t*23)*k*2,-k*2);g.scale(1+k*.07,1-k*.05)}ellipse(g,0,-24,25,23,'#c5fff337')}
+  modes[id](g,f,t,reduced);
+  if(p.shield)path(g,[[27,-47],[33,-48,35,-39],[34,-33,29,-29],[27,-30]],hues[id],1.7);
+  if(k)ellipse(g,23,-42,2,2,hues[id]);g.restore();return true;
+ }
+ return draw
+})();
+function wardBossArt(g,p,w,h,now,reduced){return wardBossDrawing(g,p,w,h,now,reduced)}
+
+
+</script><script>
+"use strict";
 const icons={
  cross:'<path fill="#911e3d" d="M5 1h10v4h4v11h-4v4H5v-4H1V5h4Z"/><path fill="#ff4255" d="M6 1h8v5h5v8h-5v5H6v-5H1V6h5Z"/><path fill="#fff8e8" d="M8 3h4v5h5v4h-5v5H8v-5H3V8h5Z"/>',
  play:'<path d="M3 1h3v2h3v2h3v2h3v2h3v3h-3v2h-3v2H9v2H6v2H3Z"/>',
@@ -4430,6 +4602,16 @@ function hud(){
  set('countdown',autoDisplay>0?'Siguiente oleada en '+autoDisplay+' s':'');
  get('countdown').hidden=autoDisplay<=0;
  const go=get('go'),wave=S.phase==='wave';
+ const leadBoss=wave?S.enemies.find(p=>p.wardBoss&&p.hp>0):null;
+ const infoBoss=get('ward-boss');infoBoss.hidden=!(leadBoss||(wave&&S.boss));
+ if(leadBoss){
+  set('ward-boss-label','★ '+wardBossLabel(leadBoss));get('ward-boss-bar').hidden=false;
+  get('ward-boss-bar').value=Math.max(0,Math.round(leadBoss.hp/leadBoss.max*100));
+  infoBoss.title=wardBossProfiles[leadBoss.wardBoss].tip;
+ }else if(wave&&S.boss){
+  set('ward-boss-label',S.enemies.some(p=>p.type===3)?'★ '+bossName():S.queue.some(p=>p.type===3)?'Se acerca: '+bossName():'Jefe atendido · '+bossName());
+  get('ward-boss-bar').hidden=true;infoBoss.title='';
+ }
  go.classList.toggle('running',wave);
  if(wave){
   const n=S.count-S.queue.length-S.enemies.length;
@@ -4642,7 +4824,7 @@ eventsOut=(k,v,q,i,lv)=>{
    }
    effects("number",v.x+14,v.y-20,"#81ffd7","+"+q);effects("discharge",v.x,v.y,"#6fffce","",Math.sign(v.dir)||1,0,v.type,.7);noise("clear");break;
  case "haunt":if(v.secret)comicCue('ghost',-1,2);noise("haunt",v.secret?1:0);if(v.secret)banner("Evento secreto · Ronda de medianoche",4500);break;
- case "leak":effects("number",Math.max(30,Math.min(771,v.x)),v.y-30,"#ff929a","−"+(v.nunBoss?1:v.type===3?4:v.type===2?2:1));noise('bad');break;
+ case "leak":effects("number",Math.max(30,Math.min(771,v.x)),v.y-30,"#ff929a","−"+wardBossCamillas(v));noise('bad');break;
  case 'build':case 'upgrade':case 'sell':
    effects("ring",v.x,v.y-15,color(v.id));noise(k==='sell'?'tap':'up');
    if(k==='upgrade'&&v.lv===TOP){v.celebrate=3;effects('celebrate',v.x,v.y-52,color(v.id),'¡Rango máximo!',0,0,v.id,1.7)}
@@ -4655,12 +4837,14 @@ eventsOut=(k,v,q,i,lv)=>{
    comicCue('launch',-1,1.7);
    get('event').hidden=true;noise('go');
    if(S.event===1)gameCanvas.classList.add("paper");
-   if(S.event!==-1)banner(events[S.event].join(' · '),3900);
+   if(S.boss)banner('Última oleada · '+bossName(),3400);
+   else if(S.event!==-1)banner(events[S.event].join(' · '),3900);
    else if(S.w===1)banner(S.infinite?'Modo infinito':levels[S.level],2100);
-   else if(S.boss)banner('Última oleada · '+bossName());
    break;
  case "relapse":banner("Muestra hemolizada · ¡Hay que repetirla!");noise('bad');break;
- case "boss":comicCue('boss',-1,2.1);noise('bad');banner(v.nunBoss?'La visita de medianoche':"★ "+bossName()+(S.level===24?' · Doctor, le tenemos un trasladito…':''));break;
+ case "boss":
+   comicCue('boss',-1,2.1);noise('bad');
+   banner('★ '+wardBossLabel(v)+(v.wardBoss?' · '+wardBossProfiles[v.wardBoss].line:''),4000);hud();break;
  case "award":banner("Logro · "+v);noise('up');break;
  case "rest":
    comicCue('clear',-1,1.7);

@@ -519,7 +519,7 @@ function drawFrame(now,dt=0){
     g.translate(0,-10+shift);g.globalAlpha=.88;
     g.beginPath();g.moveTo(-35,8);g.quadraticCurveTo(-21,-18,-20,-46);g.bezierCurveTo(-12,-79,13,-79,22,-47);g.quadraticCurveTo(22,-18,38,8);g.closePath();g.fillStyle='#1c173c';g.fill();g.strokeStyle='#9c8bde';g.lineWidth=2;g.stroke();
     oval(g,0,-49,14,20,'#c4c2d8','#4a4068');oval(g,-5,-50,2.4,2.4,'#151326');oval(g,5,-50,2.4,2.4,'#151326');oval(g,0,-39,2.5,3.5,'#33264a');
-   }else livingPatient(g,p,w,h,now,calm);
+   }else if(!p.wardBoss||!wardBossArt(g,p,w,h,now,calm))livingPatient(g,p,w,h,now,calm);
    g.restore();
    if(p.slow||p.stun||S.freeze)oval(g,x,y-h*.3,w*.58,h*.56,'#54eaff49','#b8fffd');
    if(p.mark>0)print(g,'✚',x+w*.48,y-h*.62,'#fcfcf1',15,"#2157ac");

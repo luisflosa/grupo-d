@@ -350,6 +350,16 @@ function hud(){
  set('countdown',autoDisplay>0?'Siguiente oleada en '+autoDisplay+' s':'');
  get('countdown').hidden=autoDisplay<=0;
  const go=get('go'),wave=S.phase==='wave';
+ const leadBoss=wave?S.enemies.find(p=>p.wardBoss&&p.hp>0):null;
+ const infoBoss=get('ward-boss');infoBoss.hidden=!(leadBoss||(wave&&S.boss));
+ if(leadBoss){
+  set('ward-boss-label','★ '+wardBossLabel(leadBoss));get('ward-boss-bar').hidden=false;
+  get('ward-boss-bar').value=Math.max(0,Math.round(leadBoss.hp/leadBoss.max*100));
+  infoBoss.title=wardBossProfiles[leadBoss.wardBoss].tip;
+ }else if(wave&&S.boss){
+  set('ward-boss-label',S.enemies.some(p=>p.type===3)?'★ '+bossName():S.queue.some(p=>p.type===3)?'Se acerca: '+bossName():'Jefe atendido · '+bossName());
+  get('ward-boss-bar').hidden=true;infoBoss.title='';
+ }
  go.classList.toggle('running',wave);
  if(wave){
   const n=S.count-S.queue.length-S.enemies.length;
@@ -562,7 +572,7 @@ eventsOut=(k,v,q,i,lv)=>{
    }
    effects("number",v.x+14,v.y-20,"#81ffd7","+"+q);effects("discharge",v.x,v.y,"#6fffce","",Math.sign(v.dir)||1,0,v.type,.7);noise("clear");break;
  case "haunt":if(v.secret)comicCue('ghost',-1,2);noise("haunt",v.secret?1:0);if(v.secret)banner("Evento secreto · Ronda de medianoche",4500);break;
- case "leak":effects("number",Math.max(30,Math.min(771,v.x)),v.y-30,"#ff929a","−"+(v.nunBoss?1:v.type===3?4:v.type===2?2:1));noise('bad');break;
+ case "leak":effects("number",Math.max(30,Math.min(771,v.x)),v.y-30,"#ff929a","−"+wardBossCamillas(v));noise('bad');break;
  case 'build':case 'upgrade':case 'sell':
    effects("ring",v.x,v.y-15,color(v.id));noise(k==='sell'?'tap':'up');
    if(k==='upgrade'&&v.lv===TOP){v.celebrate=3;effects('celebrate',v.x,v.y-52,color(v.id),'¡Rango máximo!',0,0,v.id,1.7)}
@@ -575,12 +585,14 @@ eventsOut=(k,v,q,i,lv)=>{
    comicCue('launch',-1,1.7);
    get('event').hidden=true;noise('go');
    if(S.event===1)gameCanvas.classList.add("paper");
-   if(S.event!==-1)banner(events[S.event].join(' · '),3900);
+   if(S.boss)banner('Última oleada · '+bossName(),3400);
+   else if(S.event!==-1)banner(events[S.event].join(' · '),3900);
    else if(S.w===1)banner(S.infinite?'Modo infinito':levels[S.level],2100);
-   else if(S.boss)banner('Última oleada · '+bossName());
    break;
  case "relapse":banner("Muestra hemolizada · ¡Hay que repetirla!");noise('bad');break;
- case "boss":comicCue('boss',-1,2.1);noise('bad');banner(v.nunBoss?'La visita de medianoche':"★ "+bossName()+(S.level===24?' · Doctor, le tenemos un trasladito…':''));break;
+ case "boss":
+   comicCue('boss',-1,2.1);noise('bad');
+   banner('★ '+wardBossLabel(v)+(v.wardBoss?' · '+wardBossProfiles[v.wardBoss].line:''),4000);hud();break;
  case "award":banner("Logro · "+v);noise('up');break;
  case "rest":
    comicCue('clear',-1,1.7);
