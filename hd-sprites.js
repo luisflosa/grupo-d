@@ -2,13 +2,16 @@
 // Character portraits/sprites use the same collision-free dimensions as the original atlas.
 // All illustration is drawn only once per character, pose, and rank by the shared sprite cache.
 const hdSkin=[
- ['#fac492','#bd775a','#864938'],['#ffd0a5','#df8d62','#975439'],['#ffe4bc','#d99c76','#9c6251'],['#ffd9ab','#c48c60','#985636'],
- ['#ffdbb1','#dc9a73','#a46453'],['#ffccaa','#dfa484','#ab715c'],['#eab48d','#bc7357','#804238'],['#ffddba','#e39d77','#9f5c51']
+ ['#fac492','#bd775a','#864938'],['#c59369','#9c6147','#693f33'],['#ffe4bc','#d99c76','#9c6251'],['#bd825c','#925138','#61392e'],
+ ['#ffe7d2','#eab99e','#aa7868'],['#c5916a','#9c6045','#694235'],['#fff0dd','#ecc4b2','#b48477'],['#c8916e','#975c48','#653b32']
 ];
 const hdHair=[
  ['#57403d','#211d29'],['#653e48','#261c2a'],['#51667b','#222936'],['#79514b','#3b2531'],
  ['#513b56','#211b30'],['#4f484f','#222430'],['#4c4148','#201e2a'],['#844650','#37223a']
 ];
+// Index order is the sprite atlas, not the order in the shop.
+const hdBeard=Object.freeze({0:true});
+const hdIris=Object.freeze({7:['#a6dbe1','#355468']});
 const hdUniform=['#1db599','#885ec2','#408bc9','#279ea5','#2f995d','#327bb0','#5d8eca','#aa59a7'];
 const hdPatient=['#ba595d','#e1af4a','#8c71c5','#d9729e','#4ba5a7','#c6a871','#5c94c1'];
 function hdMorph(g,segments,fill,outline='',width=.6){
@@ -96,7 +99,12 @@ function hdSprite(n,patient=false,pose=0,rank=1){
  hdEl(g,19,26,2.65,1.25,'#e8887a6e');hdEl(g,34,26,2.4,1.2,'#e8887a61');
  hdMorph(g,[[hdM,25,21],[hdQ,25,24,24.2,25.8],[hdQ,26,27,27.5,25.6]],'',dark+'aa',.55);
  // Hairlines vary, with curls, tied hair or side sweep, and soft highlights instead of pixels.
- if([0,5,6].includes(i)&&!long){
+ if(i===6&&!patient){
+  // Ricardo: close-cropped top following the scalp, not the shared curly silhouette.
+  hdMorph(g,[[hdM,14,22],[hdQ,11,16,16,11],[hdC,20,7,31,6,36,11],[hdQ,41,15,38,22],[hdL,36.8,18.8],[hdQ,35,13.2,29,13],[hdQ,21,11.2,16,17],[hdZ]],hair,'#30263c',.69);
+  hdMorph(g,[[hdM,17,14],[hdQ,25,8.5,33,12]],'',hairLit,.6);
+  for(let j=0;j<6;j++)hdEl(g,19+j*2.6,11.9+Math.cos(j*.7)*1.1,.33,.46,hairLit);
+ }else if([0,5,6].includes(i)&&!long){
   hdMorph(g,[[hdM,13,21],[hdC,8,15,12,11,14,10],[hdQ,13,4,20,7],[hdQ,23,1,28,6],[hdQ,35,2,37,9],[hdQ,43,11,40,17],[hdL,38,23],[hdL,35,18],[hdQ,32,18,32,13],[hdQ,26,17,23,13],[hdQ,20,17,17,16],[hdL,15,22],[hdZ]],hair,'#222037',.72);
   for(const [x,y] of [[18,10],[23,8],[31,9],[36,12]])hdMorph(g,[[hdM,x-2,y+1],[hdQ,x-1,y-2,x+2,y-1]],'',hairLit,.65);
  }else{
@@ -104,12 +112,16 @@ function hdSprite(n,patient=false,pose=0,rank=1){
   hdMorph(g,[[hdM,15,15],[hdQ,22,6,33,8],[hdM,18,14],[hdQ,26,12,28,9]],'',hairLit,.72);
  }
  if(i===7&&!patient)hdMorph(g,[[hdM,14,13],[hdQ,25,5,38,12]],'','#ff9aa6',1.7);
- if((i===0||i===5)&&!patient)
+ if(hdBeard[i]&&!patient)
   hdMorph(g,[[hdM,16,25],[hdQ,19,31,23,29],[hdQ,26,28,29,29],[hdQ,34,30,37,25],[hdQ,36,35,27,35],[hdQ,19,35,16,25],[hdZ]],hair,'',.7);
  for(const [j,x] of [[-1,21],[1,32]]){
   hdMorph(g,[[hdM,x-3.4,19],[hdQ,x-.5,17.5,x+2.5,19]],'',hairDark,.85);
   hdEl(g,x,22,2.7,1.55,'#fffaf0');
-  hdEl(g,x+j*.15,22,1.2,1.52,j===-1?'#42536c':'#395570');
+  const iris=!patient&&hdIris[i];
+  if(iris){
+   hdEl(g,x+j*.15,22,1.72,1.51,iris[0],iris[1],.35);
+   hdEl(g,x+j*.15,22.1,.64,.98,'#23394d');
+  }else hdEl(g,x+j*.15,22,1.2,1.52,j===-1?'#42536c':'#395570');
   hdEl(g,x+.35,21.6,.46,.43,'#fff');
  }
  if([2,4].includes(i)){

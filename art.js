@@ -15,12 +15,12 @@ const print=(g,txt,x,y,col,size=16,strokeCol='',align='center')=>{
  if(strokeCol){g.lineWidth=4;g.strokeStyle=strokeCol;g.strokeText(txt,x,y)}
  g.fillStyle=col;g.fillText(txt,x,y)
 };
-const skins=['#c97749','#e8955c','#f0a577','#df8850','#eca274','#b96842','#ce7343','#f2a06a'];
+const skins=hdSkin.map(([,mid])=>mid);
 const coats=['#00a58f','#ac74e9','#3589e8','#20b7c8','#179e6b','#2a6cb0','#3c99ea','#b15fd0'];
 const hair=['#351f2c','#35182b','#241b2c','#54252d','#271a2b','#261723','#322135','#3e2236'];
 function sprite(n,patient=false,pose=0,rank=1){
  const cv=CV(26,32),g=cv.getContext('2d'),R=(...a)=>rect(g,...a);
- const i=n%8,b='#12122b',shade=skins[i],face=['#ffba77','#ffbb79','#ffcf97','#ffbd7f','#ffca86','#f9a164','#ee995d','#ffcd98'][i];
+ const i=n%8,b='#12122b',shade=skins[i],face=hdSkin[i][0];
  const shirt=patient?['#ff9974','#ffcc53','#be98e8','#fb7893','#72cdce','#ecd492','#7ebff7'][n%7]:coats[i],h=patient&&n%4===0?'#9e8894':hair[i],f=[1,3,4,7].includes(i),coat=!patient&&(![0,4,6].includes(i)||rank>=3);
  if(f){
   R(3,8,20,14,b);R(4,9,18,12,h);R(1,12,4,6,b);R(2,11,3,5,h);
@@ -57,14 +57,15 @@ function sprite(n,patient=false,pose=0,rank=1){
  }else{
   R(9,4,3,1,'#a64e38');R(6,6,4,1,'#80403a');R(15,9,4,1,face);R(12,9,3,2,h);R(17,4,2,2,'#763637');
  }
+ if(i===6&&!patient){g.clearRect(0,0,26,6);R(7,6,12,2,h)}
  if(i===7){R(6,5,14,1,'#ff5475');R(16,3,3,4,'#ff7799')}
  for(let x of [9,16]){
-   R(x-1,10,3,1,h);R(x-1,12,3,3,'#fff8e7');R(x,12,2,3,b);R(x+1,12,1,1,'#fff');
+   R(x-1,10,3,1,h);R(x-1,12,3,3,'#fff8e7');R(x,12,2,3,!patient&&hdIris[i]?hdIris[i][0]:b);R(x+1,12,1,1,'#fff');
  }
  if((i===2||i===4)){
    R(6,11,14,1,b);for(let x of [6,14]){R(x,12,1,3,b);R(x+5,12,1,3,b);R(x+1,15,4,1,b)}
  }
- if((i===5||i===0)&&!patient){R(7,16,2,2,h);R(17,16,2,2,h);R(9,17,8,2,h);R(10,18,6,2,h)}
+ if(hdBeard[i]&&!patient){R(7,16,2,2,h);R(17,16,2,2,h);R(9,17,8,2,h);R(10,18,6,2,h)}
  R(12,16,3,1,'#6c3431');if(!patient){R(11,16,5,2,'#742635');R(12,16,3,1,'#fff7e0');R(13,17,2,1,'#ff6d78')}
  if(patient&&n>=8){R(5,13,15,1,'#a6e8fa');R(9,14,9,4,'#ecfcff');R(10,16,7,1,'#8cc2d8')}
  return cv

@@ -64,13 +64,19 @@ function drawRA(g,r,now,calm){
  josePath(g,[[joseM,-11,-27],[joseL,0,-13],[joseL,10,-27],[joseZ]],'#226669','#1b4651');
  josePath(g,[[joseM,-10,-29],[joseQ,-17,-18,-9,-11],[joseQ,-2,-7,1,-16]],'','#456b70',1.7);
  joseOval(g,1,-16,2.7,2.7,'#e4b664',joseInk);
- joseOval(g,0,-40,14,16,joseGrad(g,-13,-52,13,-28,'#dba576','#a16144'),joseInk);
+ const skin=joseGrad(g,-13,-52,13,-28,'#ffebd5','#d7a18d');
+ const beard=joseGrad(g,-10,-40,11,-27,'#62504f','#312b3a');
+ joseOval(g,-13.4,-40,2.9,4,skin,'#a87870');
+ joseOval(g,13.4,-40,2.9,4,skin,'#a87870');
+ joseOval(g,0,-40,14,16,skin,joseInk);
  josePath(g,[[joseM,-14,-43],[joseQ,-16,-59,-3,-60],[joseQ,13,-62,15,-43],[joseL,9,-50],[joseQ,-1,-44,-12,-48],[joseZ]],'#443b42',joseInk);
+ josePath(g,[[joseM,-13,-43],[joseQ,-14,-34,-10,-29],[joseQ,-7,-25,0,-24.8],[joseQ,8,-24.8,11,-29],[joseQ,14,-35,13,-43],[joseL,11,-41],[joseQ,10,-35,5,-34.5],[joseQ,0,-37,-5,-34.5],[joseQ,-10,-35,-11,-41],[joseZ]],beard,'#493843',.8);
  for(const i of [-5,5]){
-  joseBox(g,i-4,-43,8,5,1.5,'#e8fcf9','#314b57');
-  joseOval(g,i,-41,.97,1.2,'#172634');
+  joseBox(g,i-4,-43.5,8,5.4,1.5,'#e8fcf9','#314b57');
+  joseOval(g,i,-40.7,1.78,1.55,'#8ddbd1','#497583',.45);
+  joseOval(g,i,-40.55,.70,.92,'#253b51');joseOval(g,i+.47,-41.18,.35,.36,'#ffffff');
  }
- josePath(g,[[joseM,-3,-32],[joseQ,0,-29,4,-33]],'','#763d36',1.5);
+ josePath(g,[[joseM,-3.5,-32.2],[joseQ,0,-30.1,4,-32.7]],'','#f6c1a9',1.15);
  josePath(g,[[joseM,15,-23],[joseQ,25,-23,28,-12]],'','#f3fff6',6);
  joseBox(g,19,-19,16,20,2,'#f8cf80','#83512d');
  joseBox(g,23,-20,8,3,1,'#f7e9c5','#83512d');

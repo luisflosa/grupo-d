@@ -35,7 +35,7 @@ function marGetPortrait(){
  let g=c.getContext('2d');g.scale(2,2);g.translate(43,75);
  const coat=marFill(g,-19,15,20,52,'#fdfcff','#92b1cb');
  const hair=marFill(g,-16,-62,18,-42,'#784059','#331d38');
- const skin=marFill(g,-12,-58,15,-36,'#ffd7a9','#b97567');
+ const skin=marFill(g,-12,-58,15,-36,'#f5c6a9','#c1836d');
  // Loose waves and soft red highlights frame her face.
  marCurve(g,[[marM,-20,-38],[marC,-24,-61,-14,-69,0,-68],[marC,14,-70,22,-53,21,-41],[marC,21,-33,29,-27,19,-19],[marQ,11,-14,4,-23],[marQ,-5,-18,-12,-22],[marQ,-24,-16,-27,-29],[marQ,-24,-34,-20,-38],[marZ]],hair,marInk,1.3);
  marCurve(g,[[marM,-18,-51],[marC,-15,-63,-7,-65,0,-63],[marM,13,-58],[marQ,20,-43,15,-37],[marQ,19,-30,22,-28]],'','#aa627a',1.1);

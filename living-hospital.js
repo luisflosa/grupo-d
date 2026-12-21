@@ -175,7 +175,7 @@ function livingHospital(g,now,S,reduced=false) {
 }
 function spClear(w,door){return Math.max(15,w-door*6.5);}
 
-const lhHandColors=['#e7a57d','#f1b792','#f1c298','#e8ae82','#e7b692','#ca886b','#dc9b79','#efbb97'];
+const lhHandColors=hdSkin.map(([,mid])=>mid);
 const lhDocAccent=['#52da9e','#6fcaff','#c69bff','#ff99bf','#ffad5a','#4df0ef','#ff716f','#cb94ff'];
 function lhReact(t,opts) {
  const value=t.react, code=lhId(typeof value==='object'&&value?value.kind||value.type:value);
