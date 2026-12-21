@@ -2,15 +2,15 @@
 // Character portraits/sprites use the same collision-free dimensions as the original atlas.
 // All illustration is drawn only once per character, pose, and rank by the shared sprite cache.
 const hdSkin=[
- ['#fac492','#bd775a','#864938'],['#c59369','#9c6147','#693f33'],['#ffe4bc','#d99c76','#9c6251'],['#bd825c','#925138','#61392e'],
- ['#ffe7d2','#eab99e','#aa7868'],['#c5916a','#9c6045','#694235'],['#fff0dd','#ecc4b2','#b48477'],['#c8916e','#975c48','#653b32']
+ ['#fac492','#bd775a','#864938'],['#c59369','#9c6147','#693f33'],['#ffe4bc','#d99c76','#9c6251'],['#a06e50','#704231','#432922'],
+ ['#ffe7d2','#eab99e','#aa7868'],['#ffdfc1','#e3a88d','#a97465'],['#fff0dd','#ecc4b2','#b48477'],['#c8916e','#975c48','#653b32']
 ];
 const hdHair=[
  ['#57403d','#211d29'],['#653e48','#261c2a'],['#51667b','#222936'],['#79514b','#3b2531'],
  ['#513b56','#211b30'],['#4f484f','#222430'],['#4c4148','#201e2a'],['#844650','#37223a']
 ];
 // Index order is the sprite atlas, not the order in the shop.
-const hdBeard=Object.freeze({0:true});
+const hdBeard=Object.freeze({});
 const hdIris=Object.freeze({7:['#a6dbe1','#355468']});
 const hdUniform=['#1db599','#885ec2','#408bc9','#279ea5','#2f995d','#327bb0','#5d8eca','#aa59a7'];
 const hdPatient=['#ba595d','#e1af4a','#8c71c5','#d9729e','#4ba5a7','#c6a871','#5c94c1'];

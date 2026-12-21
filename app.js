@@ -208,18 +208,10 @@ function install(){
 }
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e});
 window.addEventListener('appinstalled',()=>{installPrompt=null;$('.install').hidden=true;closeDialog();toast('Grupo D instalado')});
-function buildPoster(){
- const cast=get('poster-cast');if(!cast)return;
- // Use the crisp original full-height characters instead of stretching the tiny HUD portraits.
- const figures=[[6,'Silvana'],[3,'Diana'],[5,'Diego'],[2,'Valeria'],[0,'Mario']];
- const slab=document.createDocumentFragment();
- figures.forEach(([id,name],j)=>{
-  const figure=document.createElement('figure');figure.className='poster-figure f'+j;
-  const pic=document.createElement('img');pic.alt='';pic.src=getSprite(docs[id].sprite,false,j===2?3:0,6).toDataURL();
-  const label=document.createElement('figcaption');label.textContent=name;
-  figure.style.setProperty('--castcolor',docs[id].c);figure.append(pic,label);slab.append(figure)
- });
- cast.append(slab);
+function coverCredits(){
+ show('cover','Arte de portada',`<p>Ilustración nocturna de la fachada del Hospital San Juan de Dios, con una aparición ficticia al fondo.</p>
+ <p class="follow">Basada en una <a href="https://commons.wikimedia.org/wiki/File:Hospital_San_Juan_de_Dios._San_Jos%C3%A9._Costa_Rica.jpg" target="_blank" rel="noopener noreferrer">fotografía de Rodtico21</a> (Wikimedia Commons). Adaptación de noche, con iluminación, lluvia y una monja ficticia.</p>
+ <p class="follow">La imagen de portada se publica bajo <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>${btn('close','Volver','gold follow')}`);
 }
 function comicCue(kind,id=-1,duration=1.75){
  if(!S)return;
@@ -452,7 +444,7 @@ function doAction(a,v){
  if(a==="infinite")return chooseMission(0,true);
  if(a==='prompt'&&installPrompt){installPrompt.prompt();installPrompt.userChoice.then(()=>{installPrompt=null;closeDialog()});return}
  if(a==='sound'){profile.sound=!profile.sound;save();soundInfo();unlockAudio();if(profile.sound)noise('tap');if(kindModal==='pause')pauseMenu();return}
- const ui={close:closeAction,campaign,team,bio,install,combos:synergy,help:guide,achievements,menu,studio,previewclip,options};
+ const ui={close:closeAction,campaign,team,bio,install,combos:synergy,help:guide,achievements,menu,studio,previewclip,options,covercredit:coverCredits};
  if(ui[a])return ui[a](v);
  if(a==='quality'){
   const q=['baja','media','alta','ultra'][v];if(!q)return;
@@ -703,7 +695,7 @@ document.addEventListener('visibilitychange',()=>{
  }
 });
 window.addEventListener('resize',()=>{if(!visibleGame)resetSky()});
-buildPoster();mainLabel();resetSky();soundInfo();syncQuality();requestAnimationFrame(loop);
+mainLabel();resetSky();soundInfo();syncQuality();requestAnimationFrame(loop);
 // An ordinary reload must never touch the game's saved data.
 let gdRegistration=null,gdUpdating=false;
 const gdCanUpdate=('serviceWorker' in navigator&&location.protocol==='https:');
