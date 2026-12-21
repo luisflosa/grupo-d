@@ -1,6 +1,6 @@
 'use strict';
-const VERSION='hsjd-gd-pages-5';
-const REL=['./','./index.html','./style.css','./app.js','./data.js','./engine.js','./art.js','./sans.ttf','./logo.svg','./guardia.webp','./icon-192.png','./icon-180.png','./icon-512.png','./app.webmanifest','./Grupo-D.html'];
+const VERSION='hsjd-gd-pages-6';
+const REL=['./','./index.html','./style.css','./app.js','./data.js','./engine.js','./art.js','./cinema.js','./sequences.js','./sans.ttf','./logo.svg','./guardia.webp','./icon-192.png','./icon-180.png','./icon-512.png','./app.webmanifest','./Grupo-D.html'];
 const URLS=new Set(REL.map(x=>new URL(x,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(VERSION);

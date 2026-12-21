@@ -199,7 +199,7 @@ function drawFX(dt,now){
   if(o.age>=o.dur){fx.splice(i,1);continue}
   let {x,y,x2,y2,c,kind,id,text}=o,k=o.age/o.dur;
   g.save();g.globalAlpha=Math.min(1,2-k*2);
-  if(artNewFx(g,o,k)){g.restore();continue}
+  if((kind==="shot"&&cinemaProjectile(g,o,k))||artNewFx(g,o,k)){g.restore();continue}
   if(kind==="ring"){
     for(let n=0;n<8;n++){let a=n*Math.PI/4,l=10+Math.sin(k*1.6)*35;rect(g,x+l*Math.cos(a),y+l*Math.sin(a),5,5,c)}
     oval(g,x,y,k*55,k*28,'#ffffff15',c)
@@ -232,7 +232,7 @@ function drawFX(dt,now){
     for(let j=0;j<4;j++)rect(g,x2+Math.cos(j*1.57)*k*19,y2+Math.sin(j*1.57)*k*19,5,5,c);
   }
   if(kind==="ult"){
-   rect(g,0,0,800,544,c+'45');
+   rect(g,0,0,800,544,c+'23');
    if(id===2){
      g.save();g.translate(394,Math.min(161,k*900-290));g.rotate(.4);
      rect(g,-25,-110,50,210,"#091033");rect(g,-21,-107,42,199,"white");rect(g,-21,-100,42,49,c);rect(g,-21,22,42,38,c);rect(g,-3,100,6,59,"#edf2ff");g.restore()
@@ -245,7 +245,8 @@ function drawFX(dt,now){
      else{rect(g,a,b,7,19,'white');rect(g,a-6,b+6,19,7,c)}
    }
    oval(g,x,y,640*k,445*k,'#ffffff14',c);
-   print(g,text,400,280,"white",30,"#0d1537")
+   if(id<7)cinemaCard(g,id,k,calm);
+   else print(g,text,400,280,"white",30,"#0d1537")
   }
   g.restore()
  }
@@ -448,6 +449,7 @@ function drawFrame(now,dt=0){
  if(!rooms[S.map])rooms[S.map]=roomArt(S.map);
  g.drawImage(rooms[S.map],0,0);
  artAtmosphere(g,now);
+ cinemaAmbience(g,now,S.map,S.level);
  // Illuminated entrance and clock
  for(let path of m.paths){
    const x=path[0][0]<0?0:800,y=path[0][1];
@@ -495,5 +497,6 @@ function drawFrame(now,dt=0){
    if(boss||p.shield)print(g,boss?'★':'?',x,y-h-8,'#ffdf47',20,"#182549");
  }
  drawFX(dt,now);
+ if(S.haunt)cinemaNun(g,now,S.haunt,calm);
  artNun(g,now);
 }

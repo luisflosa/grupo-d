@@ -314,3 +314,15 @@ body:has(dialog[open]){overflow:hidden}
 .wavecontrols{flex-shrink:0;position:relative}
 #countdown{margin-inline-start:auto}
 @media (max-width:520px){.hud .speedgroup .mini{min-width:34px;min-height:44px}.speedgroup{gap:2px}}
+
+/* Optional short animation viewer opens without affecting the campaign. */
+.studio-grid{display:grid;gap:8px;margin:8px 0 14px}
+.studio-card{display:flex;align-items:center;gap:8px;background:linear-gradient(145deg,#1c3458,#0f1e3e);border:1px solid #4d6694;border-radius:11px;text-align:left;min-height:86px;padding:5px 10px;color:#e9f5ff}
+.studio-card img{width:66px;height:60px;object-fit:contain;flex:0 0 auto}
+.studio-card span{display:grid;gap:4px}
+.studio-card strong{font-size:.91rem;color:#ffdfaa}
+.studio-card small{font-size:.8rem;line-height:1.23}
+#clip-canvas{display:block;width:100%;height:auto;margin:0 auto;max-width:720px}
+.actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+.actions .secondary{min-width:0}
+@media(max-width:440px){.actions .secondary{padding-inline:1px;font-size:clamp(.62rem,2.7vw,.82rem)}}

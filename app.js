@@ -164,6 +164,22 @@ function achievements(){
   return `<div class="prizeitem">${icon(n>=total?'cup':'lock')}<div><b class="${n>=total?'goldtext':''}">${title}</b><small>${detail}</small><div class="progress"><b style="width:${100*n/total}%"></b></div><small>${n>=total?'Conseguido':n+' / '+total}</small></div></div>`
  }).join('')}</div>`)
 }
+function studio(){
+ const arts=cinemaCopy.map(([title,quip],i)=>`<button class="studio-card" data-act="previewclip" data-val="${i}"><img alt="" src="${cinemaIcon(i).toDataURL('image/png')}"><span><small>${docs[i].job}</small><strong>${title}</strong><small>${quip}</small></span></button>`).join('');
+ show('studio','Cortos del Grupo D',`<p>Escenas animadas de los poderes del equipo. Tocá una para verla.</p><div class="studio-grid">${arts}</div>${btn('close','Volver','gold follow')}`);
+}
+function previewclip(id){
+ if(!cinemaCopy[id])return;
+ show('clip',cinemaCopy[id][0],`<canvas id="clip-canvas" width="800" height="178" aria-hidden="true"></canvas><p>${cinemaCopy[id][1]}</p><div class="pair">${btn('previewclip','Repetir','',id)}${btn('studio','Ver los demás','gold')}</div>`);
+ const cv=get('clip-canvas'),g=cv.getContext('2d'),t0=performance.now();
+ const frame=t=>{
+  if(!cv.isConnected||!m.open)return;
+  const k=Math.min(.84,(t-t0)/3600);
+  g.clearRect(0,0,800,178);cinemaCard(g,id,calm?.55:Math.max(.03,k),calm);
+  if(k<.84&&!calm)requestAnimationFrame(frame)
+ };
+ requestAnimationFrame(frame);
+}
 function guide(){
  const instructions=[
   ['users','Armá el equipo','Tocá un puesto con el signo + y elegí un médico. También podés elegir primero al médico. Conviene cubrir las curvas para atender dos tramos.'],
@@ -336,6 +352,7 @@ function finish(won){
 function closeAction(){
  if(kindModal==='end')menu();
  else if(kindModal==='chat'&&visibleGame){if(S.phase==='won'||S.phase==='over')finish(S.phase==='won');else pauseMenu()}
+ else if(kindModal==='clip')studio();
  else if(['bio','combos'].includes(kindModal)&&!visibleGame)team();
  else if(visibleGame&&['help','restart'].includes(kindModal))pauseMenu();
  else closeDialog()
@@ -350,7 +367,7 @@ function doAction(a,v){
  if(a==="infinite")return chooseMission(0,true);
  if(a==='prompt'&&installPrompt){installPrompt.prompt();installPrompt.userChoice.then(()=>{installPrompt=null;closeDialog()});return}
  if(a==='sound'){profile.sound=!profile.sound;save();soundInfo();unlockAudio();if(profile.sound)noise('tap');if(kindModal==='pause')pauseMenu();return}
- const ui={close:closeAction,campaign,team,bio,install,combos:synergy,help:guide,achievements,menu};
+ const ui={close:closeAction,campaign,team,bio,install,combos:synergy,help:guide,achievements,menu,studio,previewclip};
  if(ui[a])return ui[a](v);
  if(!S)return;
  const t=selectedTower();
@@ -443,7 +460,7 @@ function music(){
 }
 eventsOut=(k,v,q,i,lv)=>{
  switch(k){
- case "shot":effects("shot",v.x,v.y-21,color(i),String(lv),q.x,q.y-15,i,i===1?.29:.23);noise("shot",i,lv);break;
+ case "shot":effects("shot",v.x,v.y-21,color(i),String(lv),q.x,q.y-15,i,i===1?.40:.31);noise("shot",i,lv);break;
  case "impact":
    effects("impact",v.x,v.y-13,color(i),String(lv.lv),0,0,i,.36);
    effects(lv.critical?"critical":"number",v.x-8+(v.i%4)*5,v.y-35,lv.critical?"#ffdd86":"#e4fbff",String(q),0,0,i,.67);
@@ -473,7 +490,7 @@ eventsOut=(k,v,q,i,lv)=>{
    if(profile.stats.waves%10===0&&profile.stats.waves<=350)toast('¡El equipo subió a nivel '+teamLevel()+'!');
    renderPanel();save();break;
  case "end":noise(v?'win':'bad');finish(v);break;
- case "special":effects("ult",400,272,color(v),docs[v].ult,0,0,v,1.8);noise('power');break;
+ case "special":effects("ult",400,272,color(v),docs[v].ult,0,0,v,2.75);noise('power');break;
  case "power":noise("power");if(v===2)effects("ult",400,272,"#68ffdf","Junta médica extraordinaria",0,0,7,1.4);
    else banner(v===1?"Se liberaron camillas":"Café de guardia · 9 s");break;
  }
