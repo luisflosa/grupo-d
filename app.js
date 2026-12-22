@@ -226,7 +226,7 @@ function mainLabel(){
  lbl.parentNode.setAttribute("aria-label",savedGame?'Continuar':'Jugar');
 }
 function menu(){
- save();closeDialog();S=null;fx.length=0;visibleGame=false;home.hidden=false;screenGame.hidden=true;get('chat').hidden=get('event').hidden=note.hidden=true;mainLabel();resetSky();window.scrollTo(0,0)
+ gdStats.flush();save();closeDialog();S=null;fx.length=0;visibleGame=false;home.hidden=false;screenGame.hidden=true;get('chat').hidden=get('event').hidden=note.hidden=true;mainLabel();resetSky();window.scrollTo(0,0)
 }
 function chooseMission(level,inf=false){
  if(savedGame){
@@ -239,7 +239,7 @@ function startGame(level=0,inf=false,resume=false){
  else fresh(level,inf);
  autoLeft=null;autoDisplay=-1;resetChat();clearTimeout(evTimer);clearTimeout(toastTimer);
  slotSel=-1;docSel=-1;fx.length=0;
- closeDialog();visibleGame=true;home.hidden=true;screenGame.hidden=false;
+ closeDialog();visibleGame=true;home.hidden=true;screenGame.hidden=false;gdStats.start(resume,S.level,S.infinite);
  note.hidden=get('chat').hidden=get('event').hidden=true;window.scrollTo(0,0);
  renderPanel();updateBoard();hud();save();
  if(resume&&S.phase==='wave')pauseMenu();
@@ -321,11 +321,15 @@ function info(t){
  ${linked.length?'<div class="linktext">✦ '+linked.join(' · ')+'</div>':''}
  <small class="dim">Alcance ${Math.round(t.range)} · <span id="shots">${t.shots}</span> atenciones</small></div>`
 }
+function privacyOptions(){
+ if(!gdStats.available())return;
+ show('privacy','Estadísticas opcionales',`<p>¿Nos ayudás a mejorar el juego? Umami registra visitas aproximadas, fecha de ingreso, segundos de juego activo y resultados de guardias. No enviamos nombres, correos ni tu partida guardada; Umami procesa la IP para estimar visitantes sin guardarla en los registros estándar.</p><p>Podés jugar igual sin compartir estadísticas y cambiar esta decisión en Ajustes.</p>${btn('stats-choice','Permitir estadísticas','gold',1)}${btn('stats-choice','Jugar sin estadísticas','',0)}<p class="credits"><a href="https://umami.is/privacy" target="_blank" rel="noopener noreferrer">Privacidad de Umami</a></p>`);
+}
 function options(){
  const ranges=[['musicVolume','Volumen de música'],['effectsVolume','Volumen de efectos']].map(([key,label])=>
    `<label>${label}<input aria-label="${label}" type="range" data-adjust="${key}" min="0" max="100" value="${Math.round(profile[key]*100)}"></label>`).join('');
  const choices=['baja','media','alta','ultra'].map((q,j)=>`<button data-act="quality" data-val="${j}" aria-pressed="${profile.quality===q}">${q}</button>`).join('');
- show('options','Ajustes de la guardia',`<div class="gd-options">${ranges}<p>Calidad gráfica</p><div class="gd-quality" role="group" aria-label="Calidad gráfica">${choices}</div><small>Bajá la calidad si tu teléfono necesita más fluidez.</small></div>${btn('close','Volver','gold follow')}`);
+ show('options','Ajustes de la guardia',`<div class="gd-options">${ranges}<p>Calidad gráfica</p><div class="gd-quality" role="group" aria-label="Calidad gráfica">${choices}</div><small>Bajá la calidad si tu teléfono necesita más fluidez.</small></div>${gdStats.available()?btn('privacy','Estadísticas: '+(gdStats.enabled()?'activadas':'desactivadas')):''}${btn('close','Volver','gold follow')}`);
 }
 function syncQuality(){
  const scale={baja:1,media:1.35,alta:2,ultra:2.5}[profile.quality]||2;
@@ -431,12 +435,15 @@ function closeAction(){
  else if(kindModal==='chat'&&visibleGame){if(S.phase==='won'||S.phase==='over')finish(S.phase==='won');else pauseMenu()}
  else if(kindModal==='clip')studio();
  else if(['bio','combos'].includes(kindModal)&&!visibleGame)team();
+ else if(kindModal==='privacy'&&visibleGame)pauseMenu();
  else if(visibleGame&&['help','restart','options','patient-guide'].includes(kindModal))pauseMenu();
  else closeDialog()
 }
 m.addEventListener('cancel',e=>{e.preventDefault();closeAction()});
 m.addEventListener('click',e=>{if(e.target===m&&kindModal!=='end')closeAction()});
 function doAction(a,v){
+ if(a==='stats-choice'){gdStats.choose(v===1);return visibleGame?pauseMenu():closeDialog()}
+ if(a==='privacy')return privacyOptions();
  if(a==='play'||a==='resume')return startGame(unlocked(),false,!!savedGame);
  if(a==="new")return startGame(v<0?0:v,v<0);
  if(a==='returnCampaign'){menu();return campaign()}
@@ -637,7 +644,7 @@ eventsOut=(k,v,q,i,lv)=>{
    if(profile.stats.waves%10===0&&profile.stats.waves<=350)toast('¡El equipo subió a nivel '+teamLevel()+'!');
    renderPanel();save();break;
  case "end": {
-   const session=S;save();noise(v?'win':'bad');
+   gdStats.finish(v,S.level,S.infinite);const session=S;save();noise(v?'win':'bad');
    if(v){effects('celebrate',400,248,'#ffe5a5','¡Llegó el relevo!',0,0,0,1.45);for(const t of S.towers)t.celebrate=2}
    else for(const t of S.towers)t.react=2;
    setTimeout(()=>{if(S===session&&visibleGame)finish(v)},v?1000:480);break;
@@ -665,6 +672,7 @@ function animateSky(t){
 }
 function loop(ts){
  const realDt=last?Math.min(.5,Math.max(0,(ts-last)/1000)):0,dt=Math.min(.10,realDt);last=ts;
+ gdStats.sample(visibleGame&&S&&!paused&&(S.phase==='wave'||S.phase==='prep'),ts);
  if(visibleGame&&S&&!paused){
   S.comicClock=(S.comicClock||0)+dt;
   if(S.comic)S.comic.remaining=Math.max(0,S.comic.remaining-dt);
@@ -696,6 +704,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('resize',()=>{if(!visibleGame)resetSky()});
 mainLabel();resetSky();soundInfo();syncQuality();requestAnimationFrame(loop);
+if(gdStats.needsChoice())privacyOptions();
 // An ordinary reload must never touch the game's saved data.
 let gdRegistration=null,gdUpdating=false;
 const gdCanUpdate=('serviceWorker' in navigator&&location.protocol==='https:');
